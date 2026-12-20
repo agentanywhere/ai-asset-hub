@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440" role="img" aria-labelledby="t d">
+<title id="t">AI Asset Hub architecture</title>
+<desc id="d">Browsers use the Next.js web interface; the SDK, command line and CI call the FastAPI service directly; a receipt verifier reads only the public keys. The API keeps the catalogue in Postgres, bytes in object storage and rate limits in Redis. The Commercial package is optional and separate.</desc>
+<style>
+@keyframes ma0{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(38px,0px);opacity:0}}.ma0{opacity:0;animation:ma0 4.2s linear 0.0s infinite}
+@keyframes ma1{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(40px,62px);opacity:0}}.ma1{opacity:0;animation:ma1 4.2s linear 0.5s infinite}
+@keyframes ma2{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(260px,0px);opacity:0}}.ma2{opacity:0;animation:ma2 4.2s linear 1.0s infinite}
+@keyframes ma3{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(260px,-62px);opacity:0}}.ma3{opacity:0;animation:ma3 4.2s linear 1.5s infinite}
+@keyframes ma4{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(46px,-58px);opacity:0}}.ma4{opacity:0;animation:ma4 4.2s linear 1.4s infinite}
+@keyframes ma5{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(46px,0px);opacity:0}}.ma5{opacity:0;animation:ma5 4.2s linear 1.9s infinite}
+@keyframes ma6{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(46px,58px);opacity:0}}.ma6{opacity:0;animation:ma6 4.2s linear 2.4s infinite}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs>
+<linearGradient id="brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2CC7FE"/><stop offset="0.5" stop-color="#2D63F6"/><stop offset="1" stop-color="#6729F4"/></linearGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6B80"/></marker>
+<marker id="arrow-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#10B981"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="879" height="439" rx="16" fill="#0A0E14" stroke="#26344A"/>
+<text x="30" y="34" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10" fill="#2CC7FE" text-anchor="start" letter-spacing="1.6">ARCHITECTURE</text>
+<text x="440" y="66" font-family="Cambria, Georgia, 'Times New Roman', serif" font-size="24" fill="#F4F1EA" text-anchor="middle" font-style="italic">One API holds every rule. You run all of it.</text>
+<line x1="190" y1="128" x2="228" y2="128" stroke="#3A4A61" stroke-width="1.5" marker-end="url(#arrow)"/>
+<circle class="ma0" cx="190" cy="128" r="3.4" fill="#2CC7FE"/>
+<line x1="410" y1="128" x2="450" y2="190" stroke="#3A4A61" stroke-width="1.5" marker-end="url(#arrow)"/>
+<circle class="ma1" cx="410" cy="128" r="3.4" fill="#2CC7FE"/>
+<line x1="190" y1="222" x2="450" y2="222" stroke="#3A4A61" stroke-width="1.5" marker-end="url(#arrow)"/>
+<circle class="ma2" cx="190" cy="222" r="3.4" fill="#2CC7FE"/>
+<line x1="190" y1="316" x2="450" y2="254" stroke="#3A4A61" stroke-width="1.5" marker-end="url(#arrow)"/>
+<circle class="ma3" cx="190" cy="316" r="3.4" fill="#2CC7FE"/>
+<line x1="640" y1="186" x2="686" y2="128" stroke="#3A4A61" stroke-width="1.5" marker-end="url(#arrow)"/>
+<circle class="ma4" cx="640" cy="186" r="3.4" fill="#10B981"/>
+<line x1="640" y1="222" x2="686" y2="222" stroke="#3A4A61" stroke-width="1.5" marker-end="url(#arrow)"/>
+<circle class="ma5" cx="640" cy="222" r="3.4" fill="#10B981"/>
+<line x1="640" y1="258" x2="686" y2="316" stroke="#3A4A61" stroke-width="1.5" marker-end="url(#arrow)"/>
+<circle class="ma6" cx="640" cy="258" r="3.4" fill="#10B981"/>
+<rect x="30" y="98" width="160" height="60" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="47" cy="120" r="4.2" fill="#2CC7FE"/>
+<text x="59" y="124" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#F4F1EA" text-anchor="start" font-weight="600">Browser</text>
+<text x="47" y="143" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="start" >people</text>
+<rect x="30" y="192" width="160" height="60" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="47" cy="214" r="4.2" fill="#2CC7FE"/>
+<text x="59" y="218" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#F4F1EA" text-anchor="start" font-weight="600">SDK, ahub, curl</text>
+<text x="47" y="237" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="start" >scripts and CI</text>
+<rect x="30" y="286" width="160" height="60" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="47" cy="308" r="4.2" fill="#2CC7FE"/>
+<text x="59" y="312" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#F4F1EA" text-anchor="start" font-weight="600">Receipt verifier</text>
+<text x="47" y="331" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="start" >reads only public keys</text>
+<rect x="230" y="98" width="180" height="60" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="247" cy="120" r="4.2" fill="#3B82F6"/>
+<text x="259" y="124" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#F4F1EA" text-anchor="start" font-weight="600">Web interface</text>
+<text x="247" y="143" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="start" >Next.js 15</text>
+<rect x="450" y="132" width="190" height="180" rx="16" fill="#0E1826" stroke="url(#brand)" stroke-width="2"/>
+<text x="545" y="160" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="15" fill="#F4F1EA" text-anchor="middle" font-weight="600" letter-spacing="2">API</text>
+<text x="545" y="178" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="middle" >FastAPI</text>
+<circle cx="468" cy="199" r="2.6" fill="#2CC7FE"/>
+<text x="478" y="203" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#B8C0CA" text-anchor="start" >roles and API keys</text>
+<circle cx="468" cy="221" r="2.6" fill="#2CC7FE"/>
+<text x="478" y="225" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#B8C0CA" text-anchor="start" >checksums</text>
+<circle cx="468" cy="243" r="2.6" fill="#2CC7FE"/>
+<text x="478" y="247" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#B8C0CA" text-anchor="start" >Ed25519 signing</text>
+<circle cx="468" cy="265" r="2.6" fill="#2CC7FE"/>
+<text x="478" y="269" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#B8C0CA" text-anchor="start" >audit, same transaction</text>
+<circle cx="468" cy="287" r="2.6" fill="#2CC7FE"/>
+<text x="478" y="291" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#B8C0CA" text-anchor="start" >edition gate</text>
+<rect x="688" y="98" width="162" height="60" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="705" cy="120" r="4.2" fill="#10B981"/>
+<text x="717" y="124" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#F4F1EA" text-anchor="start" font-weight="600">Postgres 16</text>
+<text x="705" y="143" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="start" >catalogue, lineage, audit</text>
+<rect x="688" y="192" width="162" height="60" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="705" cy="214" r="4.2" fill="#10B981"/>
+<text x="717" y="218" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#F4F1EA" text-anchor="start" font-weight="600">Object storage</text>
+<text x="705" y="237" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="start" >S3, Azure Blob or a folder</text>
+<rect x="688" y="286" width="162" height="60" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="705" cy="308" r="4.2" fill="#10B981"/>
+<text x="717" y="312" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#F4F1EA" text-anchor="start" font-weight="600">Redis</text>
+<text x="705" y="331" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#8B95A1" text-anchor="start" >rate limits, revocation</text>
+<rect x="450" y="346" width="190" height="42" rx="10" fill="none" stroke="#26344A" stroke-dasharray="5 5"/>
+<text x="545" y="364" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#8B95A1" text-anchor="middle" >Commercial package</text>
+<text x="545" y="379" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#8B95A1" text-anchor="middle" >optional, not in this repository</text>
+<line x1="545" y1="344" x2="545" y2="316" stroke="#26344A" stroke-width="1.4" stroke-dasharray="4 4"/>
+<text x="440" y="416" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#8B95A1" text-anchor="middle" >Docker Compose for one machine, a Helm chart for Kubernetes.</text>
+</svg>

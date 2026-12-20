@@ -5,6 +5,8 @@ proves and what it does not, how anyone can verify one, and how the signing key
 lives and dies. The steps are in
 [Sign and verify custody receipts](../how-to/sign-and-verify-custody-receipts.md).
 
+![A file is hashed and signed by the Hub; the three-field receipt is then checked by anyone with the public key, and fails if one character changes](../img/custody-receipt.svg)
+
 ## Contents
 
 - [Custody: holding the bytes, or only a pointer](#custody-holding-the-bytes-or-only-a-pointer)

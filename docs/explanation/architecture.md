@@ -16,6 +16,10 @@ line is drawn in the code. File paths are given so you can check each claim.
 
 ## Components
 
+![Browsers, the SDK and receipt verifiers reach one API, which keeps the catalogue in Postgres, content in object storage and rate limits in Redis](../img/architecture.svg)
+
+The same picture with ports and paths:
+
 ```mermaid
 flowchart LR
     browser["Browser"] --> frontend["Frontend<br/>Next.js 15, port 3000"]

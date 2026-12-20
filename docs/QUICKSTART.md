@@ -63,7 +63,8 @@ printf 'Open the Hub in your browser: http://localhost:9000\n'
 Open <http://localhost:9000> in a browser. The web root sends you to the sign-in
 page. Sign in as `admin@localhost` with `admin-change-me`, or as the read-only
 demo user `demo@localhost` with `demo-change-me`, and you land on the
-dashboard with the catalogue counts. Those are the compose defaults; if
+dashboard with the catalogue counts. The [product tour](PRODUCT-TOUR.md) shows
+each screen. Those are the compose defaults; if
 you copied `.env.example` to `.env` and changed them, use yours. They are
 development credentials and the API refuses to boot with them unless
 `ALLOW_INSECURE_DEFAULTS=true`, which the development compose sets on purpose.
@@ -300,6 +301,8 @@ python3 examples/verify_custody.py /tmp/custody-receipt.json --hub-url "$HUB"
 Custody receipt verified
 ```
 
+![verify_custody.py accepts a good receipt, then fails with InvalidSignature after one character is changed](img/verify-terminal.svg)
+
 That is the whole claim. `examples/verify_custody.py` has no database access, no
 session, and no local copy of any key. It fetches `/.well-known/hub-keys`,
 picks the key whose `kid` matches the receipt, and checks the Ed25519 signature
@@ -357,6 +360,7 @@ the private half, and re-run the gate with your own `--expected-kid`. See
 | you want to | read |
 |---|---|
 | understand the seven asset families, versions, lineage and audit | [USER-GUIDE.md](USER-GUIDE.md) |
+| register a prompt, a module or an agent | [prompt templates](tutorials/prompt-templates.md), [module approval](tutorials/module-approval.md), [agent application](tutorials/agent-application.md) |
 | run the stack properly, or in production | [DOCKER.md](DOCKER.md) |
 | look up an environment variable | [CONFIGURATION.md](CONFIGURATION.md) |
 | back up, restore or upgrade | [BACKUP-AND-UPGRADE.md](BACKUP-AND-UPGRADE.md) |
