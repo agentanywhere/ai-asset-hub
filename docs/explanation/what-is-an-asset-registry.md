@@ -5,6 +5,8 @@ uses to make AI systems: models, the datasets they were trained and evaluated
 on, prompt templates, the applications and tools built around them, and the
 files in between. AI Asset Hub is one, self-hosted.
 
+![Seven kinds of AI asset flow into the Hub, which versions, hashes and signs them and records lineage and audit events](../img/hub-flow.svg)
+
 ## The problem it solves
 
 Most teams can list their models. What they find hard, when someone asks, is to

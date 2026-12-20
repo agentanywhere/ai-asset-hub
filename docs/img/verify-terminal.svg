@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 276" width="880" height="276" role="img" aria-labelledby="t d">
+<title id="t">Verifying a custody receipt in a terminal</title>
+<desc id="d">Running verify_custody.py prints Custody receipt verified. After one character of the receipt is changed the same command fails with InvalidSignature. assert_hub_keys.py then confirms the published key id.</desc>
+<style>
+@keyframes l0{0%,2%{opacity:0}3%,96%{opacity:1}100%{opacity:0}}.l0{animation:l0 14s linear infinite}
+@keyframes l1{0%,12%{opacity:0}13%,96%{opacity:1}100%{opacity:0}}.l1{animation:l1 14s linear infinite}
+@keyframes l2{0%,22%{opacity:0}23%,96%{opacity:1}100%{opacity:0}}.l2{animation:l2 14s linear infinite}
+@keyframes l3{0%,32%{opacity:0}33%,96%{opacity:1}100%{opacity:0}}.l3{animation:l3 14s linear infinite}
+@keyframes l4{0%,42%{opacity:0}43%,96%{opacity:1}100%{opacity:0}}.l4{animation:l4 14s linear infinite}
+@keyframes l5{0%,54%{opacity:0}55%,96%{opacity:1}100%{opacity:0}}.l5{animation:l5 14s linear infinite}
+@keyframes l6{0%,57%{opacity:0}58%,96%{opacity:1}100%{opacity:0}}.l6{animation:l6 14s linear infinite}
+@keyframes l7{0%,66%{opacity:0}67%,96%{opacity:1}100%{opacity:0}}.l7{animation:l7 14s linear infinite}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs>
+<linearGradient id="brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2CC7FE"/><stop offset="0.5" stop-color="#2D63F6"/><stop offset="1" stop-color="#6729F4"/></linearGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6B80"/></marker>
+<marker id="arrow-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#10B981"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="879" height="275" rx="16" fill="#0A0E14" stroke="#26344A"/>
+<path d="M1 17a16 16 0 0 1 16-16h846a16 16 0 0 1 16 16v19H1z" fill="#14202E"/>
+<circle cx="24" cy="18.5" r="5" fill="#F87171" fill-opacity="0.8"/>
+<circle cx="42" cy="18.5" r="5" fill="#FF9933" fill-opacity="0.8"/>
+<circle cx="60" cy="18.5" r="5" fill="#10B981" fill-opacity="0.8"/>
+<text x="440" y="23" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="11" fill="#8B95A1" text-anchor="middle" >verify a custody receipt</text>
+<g class="l0"><text x="24" y="66" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#2CC7FE" text-anchor="start" >$</text><text x="44" y="66" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#F4F1EA" text-anchor="start" xml:space="preserve">python examples/verify_custody.py receipt.json --hub-url $HUB</text></g>
+<g class="l1"><text x="44" y="91" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#10B981" text-anchor="start" xml:space="preserve">Custody receipt verified</text></g>
+<g class="l2"><text x="24" y="116" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#2CC7FE" text-anchor="start" >$</text><text x="44" y="116" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#F4F1EA" text-anchor="start" xml:space="preserve">sed -i &#x27;s/d11fe/e11fe/&#x27; receipt.json</text></g>
+<g class="l3"><text x="24" y="141" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#2CC7FE" text-anchor="start" >$</text><text x="44" y="141" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#F4F1EA" text-anchor="start" xml:space="preserve">python examples/verify_custody.py receipt.json --hub-url $HUB</text></g>
+<g class="l4"><text x="44" y="166" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#F87171" text-anchor="start" xml:space="preserve">cryptography.exceptions.InvalidSignature</text></g>
+<g class="l5"><text x="24" y="191" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#2CC7FE" text-anchor="start" >$</text><text x="44" y="191" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#F4F1EA" text-anchor="start" xml:space="preserve">python scripts/assert_hub_keys.py --url $HUB/.well-known/hub-keys \</text></g>
+<g class="l6"><text x="44" y="216" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#F4F1EA" text-anchor="start" xml:space="preserve">    --expected-kid hub-prod-2026</text></g>
+<g class="l7"><text x="44" y="241" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="13" fill="#10B981" text-anchor="start" xml:space="preserve">hub-keys assertion passed: kid=hub-prod-2026, keys=1, content_type=application/json</text></g>
+</svg>

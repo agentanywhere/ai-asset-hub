@@ -101,7 +101,8 @@ Never move a security primitive or core object-model capability behind it.
 **Change the documentation.** Edit the page, add it to
 [docs/README.md](docs/README.md) if it is new, and run
 `python scripts/check_docs.py`. Never edit `docs/API-REFERENCE.md` or
-`docs/EDITIONS.md` by hand; change their generator.
+`docs/EDITIONS.md` by hand; change their generator. The animated diagrams in
+`docs/img/` also have a generator, `docs/img/build_diagrams.py`.
 
 ## Running the tests
 
@@ -129,6 +130,7 @@ make test-backend-integration
 python scripts/check_docs.py
 python scripts/generate_api_reference.py --check
 python scripts/generate_editions.py --check
+python docs/img/build_diagrams.py --check
 
 # backend
 cd backend && ruff check app tests

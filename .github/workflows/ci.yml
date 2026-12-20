@@ -31,6 +31,8 @@ jobs:
         run: python scripts/check_document_references.py
       - name: Check documentation links, anchors, map and references
         run: python scripts/check_docs.py
+      - name: Check generated diagrams
+        run: python docs/img/build_diagrams.py --check
       - name: Check generated API reference
         run: python scripts/generate_api_reference.py --check
       - name: Check generated edition guide
