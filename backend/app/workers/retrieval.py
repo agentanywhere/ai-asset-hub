@@ -21,6 +21,12 @@ Resumability and idempotency
   the worker stream once into the placed backend via
   :func:`get_storage_backend`.
 
+* **The file itself, uncompressed.** Every request sends
+  ``Accept-Encoding: identity``. A source that answers with a
+  ``Content-Encoding`` anyway is refused: its sizes and ranges count compressed
+  bytes, and the header does not say whether the file is the body before or after
+  decoding, so there is no digest the Hub could safely sign.
+
 * **No partial backend object left behind.** The backend object is written in
   one ``put_object_streaming`` call from the complete scratch. On any failure
   after that write (including checksum mismatch against a declared digest), the
@@ -51,9 +57,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.content_block import validate_content_block_fields
 from app.core.custody import (
+    IDENTITY_ENCODING_HEADERS,
     CustodyError,
     custody_object_key,
     get_version_custody_meta,
+    response_content_encoding,
     sign_checksum,
     update_version_custody_meta,
     utcnow,
@@ -186,7 +194,12 @@ async def _download_resumable(
 
     resumed = scratch.exists() and scratch.stat().st_size > 0
     existing = scratch.stat().st_size if resumed else 0
-    headers: dict[str, str] = {}
+    if expected_size and existing >= expected_size:
+        # Nothing left to ask for: a Range past the end is HTTP 416 on every retry.
+        scratch.unlink(missing_ok=True)
+        existing = 0
+        resumed = False
+    headers = dict(IDENTITY_ENCODING_HEADERS)
     if existing > 0:
         headers["Range"] = f"bytes={existing}-"
 
@@ -194,26 +207,23 @@ async def _download_resumable(
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
         try:
             async with client.stream("GET", uri, headers=headers) as response:
-                if existing > 0 and response.status_code == 200:
-                    # Server ignored Range; restart scratch to avoid corruption.
-                    scratch.unlink(missing_ok=True)
-                    existing = 0
-                    resumed = False
-                    async with client.stream("GET", uri) as full:
-                        if full.status_code >= 400:
-                            raise RetrievalError(
-                                f"Source GET failed with HTTP {full.status_code}"
-                            )
-                        with scratch.open("wb") as out:
-                            async for chunk in full.aiter_bytes(chunk_size):
-                                out.write(chunk)
-                        total = scratch.stat().st_size
-                        return total, False
-
                 if response.status_code >= 400:
                     raise RetrievalError(
                         f"Source GET failed with HTTP {response.status_code}"
                     )
+                encoding = response_content_encoding(response.headers)
+                if encoding:
+                    raise RetrievalError(
+                        f"Source sent a compressed response (Content-Encoding: {encoding}) "
+                        "although the Hub asked for the file uncompressed, so its size and "
+                        "digest cannot be verified. Use a URL that serves the file as is, "
+                        "or upload the file."
+                    )
+                if existing > 0 and response.status_code == 200:
+                    # Server ignored Range and is sending the whole file; overwrite
+                    # the scratch to avoid corruption.
+                    existing = 0
+                    resumed = False
                 mode = "ab" if existing > 0 else "wb"
                 with scratch.open(mode) as out:
                     async for chunk in response.aiter_bytes(chunk_size):
