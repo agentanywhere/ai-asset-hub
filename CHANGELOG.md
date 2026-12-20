@@ -19,6 +19,15 @@ Documentation:
 - The user guide no longer says the `ahub` CLI offers the wrong lifecycle states,
   and says that approving a module also publishes it.
 
+Custody:
+
+- Fetching an `http(s)` address into custody no longer fails with HTTP 502
+  `custody.retrieval_failed` ("Download incomplete") when the source server
+  compresses its responses. The Hub asks for the file uncompressed, so the size,
+  the SHA-256 and the signature are of the file itself, and refuses a server that
+  compresses anyway with an error that says so. A retry that finds a complete or
+  oversized partial download starts again instead of failing with HTTP 416.
+
 Storage:
 
 - New opt-in `filesystem` storage backend (the backend is tested in CI; `docker-compose.lite.yml` and the how-to commands have not yet been run end to end). With `DEFAULT_STORAGE_BACKEND=filesystem`

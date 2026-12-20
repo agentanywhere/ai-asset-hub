@@ -388,8 +388,20 @@ async def ensure_custody_quota(
         )
 
 
+# Retrieval signs the digest of the file itself, so every request to a source asks
+# for it uncompressed. A compressed response has the Content-Length of the
+# compressed body, and its ranges count compressed bytes.
+IDENTITY_ENCODING_HEADERS = {"Accept-Encoding": "identity"}
+
+
+def response_content_encoding(headers: Mapping[str, str]) -> str | None:
+    """The ``Content-Encoding`` a server applied anyway, or None for plain bytes."""
+    encoding = (headers.get("content-encoding") or "").strip().lower()
+    return None if encoding in {"", "identity"} else encoding
+
+
 async def probe_uri_size(uri: str) -> int | None:
-    """Best-effort Content-Length via HEAD for http(s). None if unknown."""
+    """Best-effort size of the file via HEAD for http(s). None if unknown."""
     import httpx
 
     parsed = urlparse(uri.strip())
@@ -409,9 +421,11 @@ async def probe_uri_size(uri: str) -> int | None:
     timeout = httpx.Timeout(30.0, connect=10.0)
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
         try:
-            response = await client.head(uri)
+            response = await client.head(uri, headers=IDENTITY_ENCODING_HEADERS)
         except httpx.HTTPError as e:
             raise CustodyError(f"Could not probe source URI size: {e}") from e
+        if response_content_encoding(response.headers):
+            return None  # Content-Length is the compressed size, not the file's.
         raw = response.headers.get("content-length")
         if raw and raw.isdigit():
             return int(raw)
