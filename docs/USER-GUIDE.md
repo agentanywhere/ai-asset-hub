@@ -99,6 +99,8 @@ Family-specific behaviour worth knowing:
   template is small, is the thing itself rather than a pointer to it, and
   benefits from being diffable in the database. Prompts add
   `POST /api/v1/prompts/{id}/preview` for rendering a template with variables.
+  Choose a version with `version`, or leave it out for the newest. A variable you
+  do not supply stays in the text as `{{name}}`; it is not an error.
 - **Applications** get a `1.0` version created automatically on asset creation,
   and versions carry a `deployment_environment`.
 - **Artifacts** keep denormalised `storage_path`, `file_size` and
@@ -119,6 +121,8 @@ Family-specific behaviour worth knowing:
 
 Version strings are yours; the Hub does not impose semantic versioning. What it
 does impose is a state machine, in `backend/app/core/content_block.py`:
+
+![The four lifecycle states and the moves allowed between them](img/lifecycle.svg)
 
 ```text
 draft ──▶ published ──▶ deprecated ──▶ retired
@@ -145,12 +149,12 @@ states.
 
 Modules add one rule on top: a version cannot reach `published` unless its
 `publish_status` is already `approved`, which returns HTTP 409
-`module.approval_required`.
+`module.approval_required`. In practice you do not publish a module separately:
+approving it sets the lifecycle to `published` in the same step. See
+[Publish a module through approval](tutorials/module-approval.md).
 
-One drift to be aware of: the bundled `ahub` CLI's `version-lifecycle --status`
-currently offers `draft`, `review`, `approved`, `deprecated` and `archived`,
-which does not match the four states the API accepts. Use the REST route for
-lifecycle changes until the CLI catches up.
+The `ahub` CLI offers the same three targets: `version-lifecycle --status`
+accepts `published`, `deprecated` and `retired`.
 
 ### Archive, restore, purge
 
@@ -304,6 +308,8 @@ bearer credential for one object.
 
 Lineage records how assets relate: this model was trained on that dataset, this
 application uses that model.
+
+![A dataset, a model, its evaluation report, and an application that uses the model, a prompt and a tool](img/lineage.svg)
 
 ```sh
 # assert an edge

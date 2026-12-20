@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" width="880" height="400" role="img" aria-labelledby="t d">
+<title id="t">Lineage between assets</title>
+<desc id="d">The support-tickets dataset trained the ticket-router model, which is evaluated by an evaluation report and used by the support-desk-assistant application, which also uses a prompt and a tool.</desc>
+<style>
+@keyframes me0{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(100px,0px);opacity:0}}.me0{opacity:0;animation:me0 6s linear 0.0s infinite}
+@keyframes me1{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(100px,0px);opacity:0}}.me1{opacity:0;animation:me1 6s linear 0.9s infinite}
+@keyframes me2{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(0px,102px);opacity:0}}.me2{opacity:0;animation:me2 6s linear 1.8s infinite}
+@keyframes me3{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(100px,0px);opacity:0}}.me3{opacity:0;animation:me3 6s linear 2.7s infinite}
+@keyframes me4{0%,0%{transform:translate(0,0);opacity:0}6%{opacity:1}24%{opacity:1}30%,100%{transform:translate(-100px,0px);opacity:0}}.me4{opacity:0;animation:me4 6s linear 3.6s infinite}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs>
+<linearGradient id="brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2CC7FE"/><stop offset="0.5" stop-color="#2D63F6"/><stop offset="1" stop-color="#6729F4"/></linearGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6B80"/></marker>
+<marker id="arrow-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#10B981"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="879" height="399" rx="16" fill="#0A0E14" stroke="#26344A"/>
+<text x="30" y="34" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10" fill="#2CC7FE" text-anchor="start" letter-spacing="1.6">LINEAGE</text>
+<text x="440" y="66" font-family="Cambria, Georgia, 'Times New Roman', serif" font-size="24" fill="#F4F1EA" text-anchor="middle" font-style="italic">Ask what a change will touch before you make it.</text>
+<line x1="240" y1="133" x2="335" y2="133" stroke="#5B6B80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="290" y="124" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#2CC7FE" text-anchor="middle" >trained_on</text>
+<circle class="me0" cx="240" cy="133" r="3.4" fill="#2CC7FE"/>
+<line x1="540" y1="133" x2="635" y2="133" stroke="#5B6B80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="590" y="124" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#2CC7FE" text-anchor="middle" >evaluated_by</text>
+<circle class="me1" cx="540" cy="133" r="3.4" fill="#2CC7FE"/>
+<line x1="440" y1="162" x2="440" y2="259" stroke="#5B6B80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="474" y="217" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#2CC7FE" text-anchor="middle" >used_by</text>
+<circle class="me2" cx="440" cy="162" r="3.4" fill="#2CC7FE"/>
+<line x1="240" y1="293" x2="335" y2="293" stroke="#5B6B80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="290" y="284" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#2CC7FE" text-anchor="middle" >used_by</text>
+<circle class="me3" cx="240" cy="293" r="3.4" fill="#2CC7FE"/>
+<line x1="640" y1="293" x2="545" y2="293" stroke="#5B6B80" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="590" y="284" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#2CC7FE" text-anchor="middle" >used_by</text>
+<circle class="me4" cx="640" cy="293" r="3.4" fill="#2CC7FE"/>
+<rect x="40" y="104" width="200" height="58" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="58" cy="125" r="4.5" fill="#10B981"/>
+<text x="70" y="129" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#8B95A1" text-anchor="start" >dataset</text>
+<text x="54" y="149" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="12" fill="#F4F1EA" text-anchor="start" >support-tickets</text>
+<rect x="340" y="104" width="200" height="58" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="358" cy="125" r="4.5" fill="#2CC7FE"/>
+<text x="370" y="129" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#8B95A1" text-anchor="start" >model</text>
+<text x="354" y="149" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="12" fill="#F4F1EA" text-anchor="start" >ticket-router</text>
+<rect x="640" y="104" width="200" height="58" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="658" cy="125" r="4.5" fill="#F87171"/>
+<text x="670" y="129" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#8B95A1" text-anchor="start" >artifact</text>
+<text x="654" y="149" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="12" fill="#F4F1EA" text-anchor="start" >ticket-router-1.0.0-eval</text>
+<rect x="40" y="264" width="200" height="58" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="58" cy="285" r="4.5" fill="#8B5CF6"/>
+<text x="70" y="289" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#8B95A1" text-anchor="start" >prompt</text>
+<text x="54" y="309" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="12" fill="#F4F1EA" text-anchor="start" >ticket-triage-prompt</text>
+<rect x="340" y="264" width="200" height="58" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="358" cy="285" r="4.5" fill="#FF9933"/>
+<text x="370" y="289" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#8B95A1" text-anchor="start" >application</text>
+<text x="354" y="309" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="12" fill="#F4F1EA" text-anchor="start" >support-desk-assistant</text>
+<rect x="640" y="264" width="200" height="58" rx="12" fill="#14202E" stroke="#26344A" />
+<circle cx="658" cy="285" r="4.5" fill="#B8C0CA"/>
+<text x="670" y="289" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#8B95A1" text-anchor="start" >tool</text>
+<text x="654" y="309" font-family="ui-monospace, Consolas, 'SF Mono', Menlo, monospace" font-size="12" fill="#F4F1EA" text-anchor="start" >helpdesk-lookup</text>
+<text x="440" y="364" font-family="Calibri, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#8B95A1" text-anchor="middle" >Community answers one hop at a time through the API. The whole graph in one query is Commercial.</text>
+</svg>

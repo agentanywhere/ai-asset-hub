@@ -5,6 +5,8 @@ This is the canonical explanation. The runnable files live in
 [`examples/consumer-ci-gate.sh`](../examples/consumer-ci-gate.sh), and that
 directory's README is an index rather than a second set of instructions.
 
+![An artefact and its receipt reach a verify step: if the signature checks out the deployment continues, and if not the build stops](img/ci-gate.svg)
+
 There are two distinct jobs a pipeline does with a Hub, and it is worth keeping
 them apart.
 
