@@ -1,0 +1,141 @@
+# azure-pipelines.yml
+#
+# AI Asset Hub pipeline example for Azure DevOps Pipelines.
+# Demonstrates: register model, create version, upload artefact, publish behind
+# an environment approval.
+#
+# Prerequisites
+# -------------
+# 1. Create a Variable Group named "ai-asset-hub" in Azure DevOps Library with:
+#      AHUB_BASE_URL  (e.g. https://hub.example.com)
+#      AHUB_API_KEY   (mark as secret)
+# 2. Reference the group under variables.groups below.
+# 3. Agent must reach the hub endpoint.
+
+trigger:
+  tags:
+    include:
+      - "v*"
+
+pool:
+  vmImage: "ubuntu-22.04"
+
+variables:
+  - group: ai-asset-hub
+  - name: pythonVersion
+    value: "3.12"
+
+stages:
+  # -----------------------------------------------------------------------
+  # Stage 1: Register model
+  # -----------------------------------------------------------------------
+  - stage: RegisterModel
+    displayName: "Register model in AI Asset Hub"
+    jobs:
+      - job: Register
+        displayName: "Register and version"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(pythonVersion)
+            displayName: "Set up Python $(pythonVersion)"
+
+          - script: pip install "git+https://github.com/agentanywhere/ai-asset-hub.git#subdirectory=sdk/python"
+            displayName: "Install AI Asset Hub SDK"
+
+          - script: |
+              set -e
+              MODEL_NAME="${BUILD_REPOSITORY_NAME}-$(Build.SourceVersion)"
+              VERSION="${BUILD_SOURCEBRANCHNAME#v}"
+              [ -z "${VERSION}" ] && VERSION="0.0.$(Build.BuildId)"
+
+              RESULT=$(ahub --output json model create \
+                --name "${MODEL_NAME}" \
+                --description "Registered from Azure Pipelines (build $(Build.BuildId))" \
+                --owner "$(Build.RequestedFor)" \
+                --tags "azure,automated" 2>&1) || true
+
+              if echo "${RESULT}" | grep -q '"id"'; then
+                MODEL_ID=$(echo "${RESULT}" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+              else
+                MODEL_ID=$(ahub --output json model list --query "${MODEL_NAME}" | \
+                  python3 -c "import sys,json; d=json.load(sys.stdin); print(d['items'][0]['id'])")
+              fi
+
+              echo "##vso[task.setvariable variable=MODEL_ID;isOutput=true]${MODEL_ID}"
+              echo "Model ID: ${MODEL_ID}"
+            name: registerStep
+            displayName: "Register model"
+            env:
+              AHUB_BASE_URL: $(AHUB_BASE_URL)
+              AHUB_API_KEY: $(AHUB_API_KEY)
+
+          - script: |
+              set -e
+              VERSION="${BUILD_SOURCEBRANCHNAME#v}"
+              [ -z "${VERSION}" ] && VERSION="0.0.$(Build.BuildId)"
+
+              VER=$(ahub --output json model version-create "${MODEL_ID}" \
+                --version "${VERSION}" \
+                --framework pytorch \
+                --task classification)
+              VERSION_ID=$(echo "${VER}" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+
+              echo "##vso[task.setvariable variable=VERSION_ID;isOutput=true]${VERSION_ID}"
+              echo "Version ID: ${VERSION_ID}"
+            name: versionStep
+            displayName: "Create model version"
+            env:
+              AHUB_BASE_URL: $(AHUB_BASE_URL)
+              AHUB_API_KEY: $(AHUB_API_KEY)
+              MODEL_ID: $(registerStep.MODEL_ID)
+
+          - script: |
+              set -e
+              if [ -f "model.pkl" ]; then
+                ahub --output json model content-upload "${MODEL_ID}" "${VERSION_ID}" --file model.pkl
+                ahub --output json model content-verify "${MODEL_ID}" "${VERSION_ID}"
+              else
+                echo "No model.pkl found; skipping upload"
+              fi
+            displayName: "Upload and verify artefact"
+            env:
+              AHUB_BASE_URL: $(AHUB_BASE_URL)
+              AHUB_API_KEY: $(AHUB_API_KEY)
+              MODEL_ID: $(registerStep.MODEL_ID)
+              VERSION_ID: $(versionStep.VERSION_ID)
+
+  # -----------------------------------------------------------------------
+  # Stage 2: Publish (gates on Azure DevOps environment approval)
+  #
+  # Lifecycle is driven through the REST API here, so this stage needs only
+  # curl. The API states are draft, published, deprecated and retired; SDK
+  # 0.6.0 and later also accept them: `ahub model version-lifecycle <id> <vid>
+  # --status published` (older CLIs offered choices the API refused). See
+  # docs/CONSUMER-CI.md.
+  # -----------------------------------------------------------------------
+  - stage: Publish
+    displayName: "Publish model version"
+    dependsOn: RegisterModel
+    condition: succeeded()
+    jobs:
+      - deployment: PublishModel
+        displayName: "Publish in AI Asset Hub"
+        environment: production  # configure approvers in Azure DevOps Environments
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - script: |
+                    set -e
+                    curl --fail --silent --show-error \
+                      -X POST "${AHUB_BASE_URL}/api/v1/models/${MODEL_ID}/versions/${VERSION_ID}/lifecycle" \
+                      -H "X-API-Key: ${AHUB_API_KEY}" \
+                      -H "Content-Type: application/json" \
+                      -d '{"status": "published"}'
+                  displayName: "Transition draft to published"
+                  env:
+                    AHUB_BASE_URL: $(AHUB_BASE_URL)
+                    AHUB_API_KEY: $(AHUB_API_KEY)
+                    MODEL_ID: $(RegisterModel.Register.registerStep.MODEL_ID)
+                    VERSION_ID: $(RegisterModel.Register.versionStep.VERSION_ID)

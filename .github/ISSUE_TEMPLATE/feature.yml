@@ -1,0 +1,20 @@
+name: Feature request
+description: Propose a Community capability
+body:
+  - type: textarea
+    attributes:
+      label: User problem
+      description: Describe the problem before proposing an interface.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed behaviour
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Community and edition impact
+      description: Explain route, audit, custody and compatibility implications.
+    validations:
+      required: true

@@ -1,0 +1,37 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage*
+!.coveragerc
+coverage-*.json
+coverage-*.xml
+htmlcov/
+.venv/
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+frontend/playwright-report/
+frontend/test-results/
+frontend/e2e/route-crawler-shots/
+frontend/coverage/
+docs/qa/*.xlsx
+docs/qa/functional-results*.xml
+docs/qa/catalogue_contract_validation.txt
+docs/qa/community-results.json
+.aihub-test/
+.aihub/
+# Local directories written by coding assistants. Untracked until someone
+# runs git add -A, which would otherwise publish a machine-specific workspace.
+.cursor/
+.claude/
+.aider/
+.codex/
+.windsurf/
+*.log

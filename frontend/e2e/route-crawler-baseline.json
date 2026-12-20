@@ -1,0 +1,110 @@
+{
+  "generatedAt": "2026-08-03T04:28:49.238Z",
+  "note": "Pre-existing React #425 hydration console errors on some asset detail pages. Do not expand this set during U6 retirement.",
+  "failures": [
+    {
+      "name": "models-detail",
+      "theme": "light",
+      "path": "/models/dca8c30e-a964-49f6-a1e0-be614c43d17b",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    },
+    {
+      "name": "datasets-detail",
+      "theme": "light",
+      "path": "/datasets/1ae02f3e-84c5-4047-99b6-6cb79db63312",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    },
+    {
+      "name": "prompts-detail",
+      "theme": "light",
+      "path": "/prompts/c35b5a39-6658-44c8-99f2-a75e0c126462",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    },
+    {
+      "name": "applications-detail",
+      "theme": "light",
+      "path": "/applications/f5469626-3b51-46b5-9a21-f5fef8f3da3f",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    },
+    {
+      "name": "models-detail",
+      "theme": "dark",
+      "path": "/models/dca8c30e-a964-49f6-a1e0-be614c43d17b",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    },
+    {
+      "name": "datasets-detail",
+      "theme": "dark",
+      "path": "/datasets/1ae02f3e-84c5-4047-99b6-6cb79db63312",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    },
+    {
+      "name": "prompts-detail",
+      "theme": "dark",
+      "path": "/prompts/c35b5a39-6658-44c8-99f2-a75e0c126462",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    },
+    {
+      "name": "applications-detail",
+      "theme": "dark",
+      "path": "/applications/f5469626-3b51-46b5-9a21-f5fef8f3da3f",
+      "consoleErrors": [
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+        "Error: Minified React error #425; visit https://react.dev/errors/425 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "failedRequests": [],
+      "mainEmpty": false,
+      "note": null
+    }
+  ]
+}

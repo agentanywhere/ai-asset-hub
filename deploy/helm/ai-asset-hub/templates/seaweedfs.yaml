@@ -1,0 +1,86 @@
+{{- /*
+Bundled S3-compatible object store: SeaweedFS (Apache-2.0) in single-node
+`weed server` mode (master + volume + filer + S3 gateway in one container).
+The values block is still called `minio` so existing values files keep
+working; minio.rootUser / minio.rootPassword become the S3 gateway's admin
+identity through AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+*/ -}}
+{{- if .Values.minio.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-asset-hub.objectStoreHost" . }}
+  labels:
+    {{- include "ai-asset-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: object-store
+spec:
+  ports:
+    - port: 9000
+      targetPort: s3
+      name: s3
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: object-store
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "ai-asset-hub.objectStoreHost" . }}
+  labels:
+    {{- include "ai-asset-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: object-store
+spec:
+  serviceName: {{ include "ai-asset-hub.objectStoreHost" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: object-store
+  template:
+    metadata:
+      labels:
+        {{- include "ai-asset-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: object-store
+    spec:
+      containers:
+        - name: seaweedfs
+          image: {{ .Values.minio.image | quote }}
+          args:
+            - server
+            - -filer
+            - -s3
+            - -s3.port=9000
+            - -s3.port.iceberg=0
+            - -s3.port.lance=0
+          ports:
+            - containerPort: 9000
+              name: s3
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              value: {{ .Values.minio.rootUser | quote }}
+            - name: AWS_SECRET_ACCESS_KEY
+              value: {{ .Values.minio.rootPassword | quote }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: s3
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8888
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.minio.storage | quote }}
+{{- end }}

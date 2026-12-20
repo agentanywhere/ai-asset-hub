@@ -1,0 +1,129 @@
+# AI Asset Hub - Docker Compose (demo / dev). See docs/DOCKER.md.
+# Run: docker compose up --build
+# Reset local volumes if the Postgres schema drifts or the object store holds incompatible data:
+#   docker compose down -v
+# Canonical host ports (do not renumber):
+#   UI 9000 | API 9001 | S3 (SeaweedFS) 9010 | Postgres 9432
+# UI: http://localhost:9000  API: http://localhost:9001  API docs: http://localhost:9001/api/docs
+# Postgres on host: localhost:9432 (to avoid clash with existing Postgres on 5432)
+
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: aihub
+      POSTGRES_PASSWORD: aihub
+      POSTGRES_DB: aihub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "9432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aihub -d aihub"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - default
+
+
+  seaweedfs:
+    # Single node: master + volume + filer + S3 gateway in one process (Apache-2.0,
+    # github.com/seaweedfs/seaweedfs; see NOTICE). S3 listens on 9000 so the
+    # MINIO_ENDPOINT port is unchanged. The gateway turns AWS_ACCESS_KEY_ID /
+    # AWS_SECRET_ACCESS_KEY into its admin identity; with no identity configured
+    # SeaweedFS would accept anonymous requests, so never leave them empty.
+    image: chrislusf/seaweedfs:4.48
+    command:
+      - server
+      - -filer
+      - -s3
+      - -s3.port=9000
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+      - -master.volumeSizeLimitMB=256
+    environment:
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+    volumes:
+      - seaweedfsdata:/data
+    ports:
+      - "9010:9000"
+    healthcheck:
+      # S3 gateway and filer both answer: the filer is what stores bucket metadata.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/healthz >/dev/null && curl -fsS http://127.0.0.1:8888/healthz >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+
+  redis:
+    image: redis:7.2.10-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - default
+
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    environment:
+      DATABASE_URL: postgresql+asyncpg://aihub:aihub@db:5432/aihub
+      MINIO_ENDPOINT: seaweedfs:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      REDIS_URL: redis://redis:6379/0
+      SEED_DEMO: ${SEED_DEMO:-true}
+      # Dev defaults are intentional; production compose must set real secrets.
+      ALLOW_INSECURE_DEFAULTS: ${ALLOW_INSECURE_DEFAULTS:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@localhost}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin-change-me}
+      ADMIN_PASSWORD_RESET: ${ADMIN_PASSWORD_RESET:-false}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      DEMO_EMAIL: ${DEMO_EMAIL:-demo@localhost}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo-change-me}
+      CORS_ORIGINS: '["http://localhost:9000","http://frontend:9000"]'
+      # Host browser hits localhost:9001; OIDC redirect_uri and links must use this, not the internal service name
+      API_PUBLIC_URL: http://localhost:9001
+      FRONTEND_BASE_URL: http://localhost:9000
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+    ports:
+      - "9001:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request,sys; sys.exit(0) if urllib.request.urlopen(\"http://127.0.0.1:8000/api/health\", timeout=3).status==200 else sys.exit(1)'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 6
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Next rewrites run server-side; in Docker the server must call the api service by name
+        NEXT_PUBLIC_API_URL: http://api:8000
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "9000:3000"
+
+
+volumes:
+  pgdata: {}
+  seaweedfsdata: {}
+

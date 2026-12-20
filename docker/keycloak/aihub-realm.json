@@ -1,0 +1,78 @@
+{
+  "realm": "aihub",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "clients": [
+    {
+      "clientId": "aihub-test",
+      "name": "AI Asset Hub test",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "aihub-test-oidc-secret",
+      "redirectUris": [
+        "http://localhost:19001/api/v1/auth/oidc/callback",
+        "http://127.0.0.1:19001/api/v1/auth/oidc/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:19000",
+        "http://localhost:19001",
+        "+"
+      ],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@example.com",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "AlicePass123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@example.com",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "BobPass123!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

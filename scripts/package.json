@@ -1,0 +1,8 @@
+{
+  "name": "ai-asset-hub-scripts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "^22.15.0"
+  }
+}

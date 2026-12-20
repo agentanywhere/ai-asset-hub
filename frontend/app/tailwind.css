@@ -1,0 +1,42 @@
+/*
+ * Tailwind v4 theme + utilities, without preflight.
+ *
+ * Diagnosis (U2b): importing `tailwindcss` (full) or `preflight` alone moved
+ * pixels across every gated page (login ~2.66%, models-list ~0.96%, others
+ * ~0.05%). Importing theme+utilities into globals.css rewrote Hub rgba/gradient
+ * literals via Lightning CSS and left a 0.45% login-hero anti-alias delta.
+ * Keeping theme/utilities in this separate entry, and omitting preflight because
+ * Hub already ships its own reset in globals.css, measures 0% against the U2a
+ * baseline. Incremental adoption, not a fudge.
+ */
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+@import "tw-animate-css";
+
+/* Bridge Hub CSS variables into Tailwind colour utilities. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+}

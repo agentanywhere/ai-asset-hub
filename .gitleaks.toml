@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated output and documented non-secret test fixtures"
+regexTarget = "match"
+paths = [
+  '''^frontend/\.next/''',
+]
+regexes = [
+  '''private_key:\s+Ed25519PrivateKey''',
+  '''key,\s+chunk_size''',
+  '''HUB_SIGNING_KEY_B64URL:\s+MC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g''',
+  '''AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==''',
+]

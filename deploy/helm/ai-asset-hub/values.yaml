@@ -1,0 +1,143 @@
+# Default values — override for your registry, URLs, and secrets.
+# No images are published yet. The registry and repository values below are
+# placeholders: build the images (see docs/DOCKER.md), push them to a registry
+# you control, and set registry, repository and tag to match.
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullSecrets: []
+
+api:
+  replicaCount: 1
+  image:
+    registry: registry.example.com
+    repository: your-namespace/ai-asset-hub-api
+    tag: "0.7.3"  # set to the tag you pushed
+    pullPolicy: IfNotPresent
+  resources: {}
+  env:
+    edition: community
+    # Browser origins allowed to call the API with credentials, comma-separated.
+    # Empty = secrets.frontendBaseUrl (the UI's own origin). A wildcard "*" is
+    # refused by the API at startup, so the chart refuses it at render time too.
+    corsOrigins: ""
+    adminEmail: admin@localhost
+    # Reverse proxies whose X-Forwarded-For the API believes (IPs/CIDRs,
+    # comma-separated), e.g. the ingress controller's pod CIDR. Empty = the API
+    # rate-limits on the socket peer address and ignores the header.
+    trustedProxies: ""
+
+frontend:
+  replicaCount: 1
+  image:
+    registry: registry.example.com
+    repository: your-namespace/ai-asset-hub-frontend
+    tag: "0.7.3"  # set to the tag you pushed
+    pullPolicy: IfNotPresent
+  resources: {}
+  # NEXT_PUBLIC_API_URL for the frontend container: where the Next.js server
+  # sends /api/v1 requests. Empty = the in-cluster API Service
+  # (http://<release>-ai-asset-hub-api:8000). Browsers call the UI's own origin.
+  nextPublicApiUrl: ""
+
+postgresql:
+  enabled: true
+  # Debian-based image: working locales for initdb; avoids Alpine "locale: not found".
+  image: postgres:16-bookworm
+  storage: 10Gi
+  auth:
+    username: aihub
+    # Required when postgresql.enabled (no shipped default password).
+    password: ""
+    database: aihub
+
+redis:
+  enabled: true
+  image: redis:7-alpine
+  # When enabled is false, the Redis URL to use (redis://host:6379/0).
+  # Redis is required: the API keeps its token revocation list there.
+  url: ""
+
+# Bundled S3-compatible object store. The key is still `minio` so existing
+# values files keep working; since chart 0.4.0 it runs SeaweedFS (Apache-2.0,
+# single-node `weed server`). Its data is not MinIO's on-disk format: see
+# docs/BACKUP-AND-UPGRADE.md before upgrading a release that holds content.
+minio:
+  enabled: true
+  image: chrislusf/seaweedfs:4.48
+  storage: 20Gi
+  # Required when minio.enabled: the S3 access key and secret (the gateway's
+  # admin identity). "minioadmin" is refused (the API refuses it too).
+  rootUser: ""
+  rootPassword: ""
+  bucket: aihub
+
+# External S3-compatible object store, used when minio.enabled is false.
+s3:
+  endpoint: ""        # host[:port] without scheme, e.g. s3.example.com
+  secure: true        # HTTPS to the endpoint
+  bucket: aihub
+  # Either name an existing Secret holding MINIO_ACCESS_KEY and MINIO_SECRET_KEY,
+  # or set the two values below and the chart stores them in its own Secret.
+  existingSecret: ""
+  accessKey: ""
+  secretKey: ""
+
+# Local-filesystem storage instead of an object store (opt-in). The API keeps
+# content on a ReadWriteOnce PersistentVolumeClaim (kept on uninstall) and sets
+# DEFAULT_STORAGE_BACKEND=filesystem. Single API replica only: the chart refuses
+# api.replicaCount > 1. Set minio.enabled: false as well unless you also want
+# the bundled store running. For evaluation and small single-node installs; see
+# docs/how-to/run-without-an-object-store.md.
+filesystemStorage:
+  enabled: false
+  mountPath: /app/data/objects
+  size: 20Gi
+  storageClassName: ""
+  # FILESYSTEM_MIN_FREE_BYTES: writes of known size that would leave less free
+  # space than this on the volume are refused (HTTP 507).
+  minFreeBytes: 536870912
+
+# Custody signing identity (Ed25519). Receipts are signed with this key, so it
+# must be the same for every API pod and survive restarts. Choose one:
+#   1. signing.existingSecret: a Secret with keys HUB_SIGNING_KEY_B64URL,
+#      HUB_PUBLIC_KEY_B64URL and (optional) HUB_SIGNING_KID.  Recommended.
+#   2. signing.privateKeyB64url + signing.publicKeyB64url (+ kid): the chart
+#      stores them in its own Secret.
+#   3. Neither: the API generates a key on first boot and keeps it on the
+#      signing.persistence volume. Single replica only; the key is published
+#      under a hub-dev- id that scripts/assert_hub_keys.py refuses.
+# See README.md for the openssl commands that make a key.
+signing:
+  existingSecret: ""
+  privateKeyB64url: ""
+  publicKeyB64url: ""
+  kid: ""
+  persistence:
+    enabled: true
+    size: 16Mi
+    storageClassName: ""
+
+# Required at install time: see deploy/helm/ai-asset-hub/values.example.yaml and README.md.
+secrets:
+  secretKey: ""
+  adminPassword: ""
+  apiPublicUrl: "http://localhost:9001"
+  frontendBaseUrl: "http://localhost:9000"
+  # When postgresql.enabled is false, set full async URL (postgresql+asyncpg://...)
+  databaseUrl: ""
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: hub.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+        - path: /api
+          pathType: Prefix
+          service: api
+  tls: []

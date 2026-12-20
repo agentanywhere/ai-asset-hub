@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-asset-hub"
+version = "0.6.0"
+description = "Python client and CLI (ahub) for the AI Asset Hub REST API"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = [
+    "httpx>=0.26",
+    "pyyaml>=6.0",
+    "tomli>=2.0; python_version < '3.11'",
+]
+keywords = ["ai", "asset", "registry", "catalog", "llm", "governance"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.urls]
+Homepage = "https://github.com/agentanywhere/ai-asset-hub"
+Repository = "https://github.com/agentanywhere/ai-asset-hub"
+Documentation = "https://github.com/agentanywhere/ai-asset-hub/tree/main/docs"
+Changelog = "https://github.com/agentanywhere/ai-asset-hub/blob/main/CHANGELOG.md"
+"Bug Tracker" = "https://github.com/agentanywhere/ai-asset-hub/issues"
+
+[project.optional-dependencies]
+completion = ["argcomplete>=3.0"]
+dev = [
+    "pytest>=7.0",
+    "pytest-httpx>=0.30",
+    "pyyaml>=6.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+ahub = "ai_asset_hub.cli:main"

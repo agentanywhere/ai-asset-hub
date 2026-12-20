@@ -1,0 +1,5 @@
+# CRITICAL-only exemptions for the Azure dependency-audit task.
+# HIGH findings on that task stay informational and must not be listed here.
+# Format: advisory ID | review-by date | reason
+# Empty reason, duplicate ID, malformed ID, expired date, or a stale ID
+# (listed here but not reported as CRITICAL) fail the gate.

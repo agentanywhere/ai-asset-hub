@@ -1,0 +1,22 @@
+{
+  "_fixture": "mismatched_checksum",
+  "_description": "A version with a storage_path set and a checksum_sha256 that intentionally does not match the stored bytes. Used to verify that verify() detects tampering and returns ok=False rather than silently accepting corrupt weights.",
+  "version": {
+    "id": "ver-bad-checksum-00000000",
+    "content_kind": "uploaded",
+    "storage_path": "models/ver-bad-checksum-00000000/weights.bin",
+    "external_uri": null,
+    "artifact_id": null,
+    "inline_content": null,
+    "endpoint_url": null,
+    "checksum_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "checksum_verified_at": null,
+    "file_size": 1024,
+    "content_type": "application/octet-stream",
+    "media_type": null
+  },
+  "expected": {
+    "verify_ok": false,
+    "error_contains": "checksum"
+  }
+}

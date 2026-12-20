@@ -1,0 +1,67 @@
+# Community AI Hub - Backend
+# Core
+fastapi==0.140.13
+starlette>=1.3.1,<2
+uvicorn[standard]==0.34.0
+python-multipart==0.0.31
+
+# Database
+sqlalchemy==2.0.25
+greenlet>=3.0.0,<4
+asyncpg==0.29.0
+# Sync driver for Alembic + optional raw SQL; psycopg v3 binary wheels (no pg_config / libpq dev on macOS).
+# Prefer Python 3.12 (Docker/CI); avoids psycopg2 build-from-source on brand-new Python versions.
+psycopg[binary]>=3.2,<4
+alembic==1.13.1
+
+# Validation & settings
+pydantic>=2.7.0,<3
+pydantic-settings==2.1.0
+email-validator>=2.1.1,<3
+
+# Storage & cache
+minio==7.2.3
+azure-storage-blob==12.25.1
+redis==5.0.1
+aioredis==2.0.1
+
+# Auth (RBAC) — python-jose >=3.4.0 for CVE-2024-33663 / CVE-2024-33664
+python-jose[cryptography]>=3.4.0,<4
+bcrypt==4.1.2
+
+# Compliance PDF exports
+reportlab==4.2.5
+pillow>=13.0.0,<14
+
+# Utils
+httpx==0.26.0
+python-dotenv==1.2.2
+uuid6==2024.1.12
+
+# External catalog outbound (HF dataset repos) + optional durable fan-out worker
+huggingface_hub>=1.5.0,<2
+rq>=1.15,<3
+
+# Enterprise SAML SP (requires libxmlsec1 at system level in Docker/CI)
+python3-saml==1.16.0
+
+# LDAP / Active Directory directory sync (optional; enterprise_org ldap_directory + POST ldap-sync)
+ldap3==2.9.1
+
+# Observability (optional operators) — v8 requires Starlette 1.x
+prometheus-fastapi-instrumentator>=8.1.0,<9
+opentelemetry-api>=1.21.0,<2
+opentelemetry-sdk>=1.21.0,<2
+opentelemetry-instrumentation-fastapi>=0.42b0,<1
+opentelemetry-exporter-otlp-proto-http>=1.21.0,<2
+
+# Audit / CI
+pip-audit>=2.7.0,<3
+openpyxl==3.1.5
+
+# Test
+pytest>=8.0.0,<9
+pytest-asyncio>=0.23.0,<0.24
+pytest-cov>=4.1.0,<7
+coverage>=7.12.0,<8
+asgi-lifespan==2.1.0

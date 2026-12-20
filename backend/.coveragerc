@@ -1,0 +1,15 @@
+[run]
+branch = true
+parallel = true
+# Required so ASGI handler bodies in nested factory closures are attributed.
+# Without this, executed lines can be missed by coverage tracing.
+concurrency = thread, greenlet
+source = app
+omit =
+    app/alembic/*
+    */migrations/*
+    */tests/*
+
+[report]
+show_missing = true
+skip_covered = false

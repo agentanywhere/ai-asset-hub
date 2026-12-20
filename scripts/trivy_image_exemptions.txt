@@ -1,0 +1,4 @@
+# HIGH/CRITICAL image vulnerability exemptions.
+# Format: vulnerability ID | review-by date | reason
+# No open exemptions: the Next 14 residuals were remediated by the Next 15.5.28
+# upgrade (Trivy 0.74.0 reports no HIGH/CRITICAL fixed findings in either image).

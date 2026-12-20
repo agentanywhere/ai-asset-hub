@@ -1,0 +1,207 @@
+AI Asset Hub Community
+Copyright 2026 ShepHertz Technologies Private Limited
+
+This product includes software developed by ShepHertz Technologies Private
+Limited and the AI Asset Hub contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use this file except in compliance with the License. You may obtain a copy of
+the License in the LICENSE file at the root of this repository, or at
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+License for the specific language governing permissions and limitations under
+the License.
+
+
+TRADEMARKS
+==========
+
+"AI Asset Hub", "AgentAnywhere" and "ShepHertz" are trademarks of ShepHertz
+Technologies Private Limited. Section 6 of the Apache License, Version 2.0
+grants no trademark rights, and this NOTICE grants none either.
+
+The Apache-2.0 licence covers the software in this repository. It does not
+cover the names, logos or visual identity. You may use the marks nominatively:
+to state truthfully that your work uses, integrates with, extends or is
+compatible with AI Asset Hub, and to reproduce this NOTICE as the licence
+requires. You may not use the marks as, or as part of, the name of a fork,
+distribution, product, service or company, nor in a way that suggests
+ShepHertz produces, endorses, sponsors or supports your work. The logo files
+under logos/ identify the official project; redistribution of repository files
+under Apache-2.0 does not grant a right to use those logos as the branding of
+your fork or service. A fork must be named distinctly and must not present
+itself as an official AI Asset Hub release.
+
+If you are unsure whether a particular use is acceptable, ask first by opening
+an issue on the repository.
+
+
+THIRD-PARTY SOFTWARE
+====================
+
+No third-party source is vendored into this repository. Everything below is
+declared as a dependency and fetched by the operator from its own upstream
+distribution channel (PyPI, npm, or a container registry) when the Hub is
+installed or started. Nothing below is redistributed by ShepHertz in this
+repository or in the source archives cut from it.
+
+"Required" means the API or UI does not start, or a core catalogue path does
+not work, without it. "Optional" means the code imports it only on a
+configured path, and a deployment that never enables that path never loads it.
+Optionality is a runtime statement, not a packaging one: pip installs the whole
+of backend/requirements.txt regardless.
+
+
+Python runtime dependencies (backend/requirements.txt)
+------------------------------------------------------
+
+Required:
+
+  fastapi                                 MIT
+  starlette                               BSD-3-Clause
+  uvicorn[standard]                       BSD-3-Clause
+  python-multipart                        Apache-2.0
+  sqlalchemy                              MIT
+  greenlet                                MIT AND PSF-2.0
+  asyncpg                                 Apache-2.0
+  psycopg[binary]                         LGPL-3.0-only
+  alembic                                 MIT
+  pydantic                                MIT
+  pydantic-settings                       MIT
+  email-validator                         Unlicense
+  minio (Python client SDK)               Apache-2.0
+  redis (redis-py)                        MIT
+  python-jose[cryptography]               MIT
+  bcrypt                                  Apache-2.0
+  httpx                                   BSD-3-Clause
+  python-dotenv                           BSD-3-Clause
+  uuid6                                   MIT
+
+Optional (loaded only on a configured path):
+
+  azure-storage-blob                      MIT
+      DEFAULT_STORAGE_BACKEND=azure.
+  aioredis                                MIT
+      legacy async Redis client retained for compatibility.
+  reportlab                               BSD-3-Clause
+  pillow                                  MIT-CMU (HPND)
+      PDF compliance exports, a Commercial route in this edition.
+  huggingface_hub                         Apache-2.0
+  rq                                      BSD-2-Clause
+      external catalogue outbound and the durable fan-out worker.
+  python3-saml                            MIT
+      SAML single sign-on; needs system libxmlsec1.
+  ldap3                                   LGPL-3.0-or-later
+      LDAP and Active Directory directory sync.
+  prometheus-fastapi-instrumentator       ISC
+      PROMETHEUS_METRICS_ENABLED=true.
+  opentelemetry-api                       Apache-2.0
+  opentelemetry-sdk                       Apache-2.0
+  opentelemetry-instrumentation-fastapi   Apache-2.0
+  opentelemetry-exporter-otlp-proto-http  Apache-2.0
+      OTEL_EXPORTER_OTLP_ENDPOINT set.
+
+Development and release verification only (not imported by the API):
+
+  pytest, pytest-cov (MIT); pytest-asyncio, coverage, pip-audit (Apache-2.0);
+  asgi-lifespan, openpyxl (MIT).
+
+Two entries deserve a plain reading rather than a table row. psycopg is
+LGPL-3.0-only: it is the synchronous driver Alembic uses for migrations, it is
+imported as a separate library and is not linked into or modified by this
+code, so the LGPL obligations sit with anyone redistributing psycopg itself.
+ldap3 is LGPL-3.0-or-later on the same footing, and it is optional: a
+deployment that never configures directory sync never imports it.
+
+
+JavaScript dependencies (frontend/package.json)
+-----------------------------------------------
+
+Required at runtime:
+
+  next                        MIT
+  react                       MIT
+  react-dom                   MIT
+  @base-ui/react              MIT
+  class-variance-authority    Apache-2.0
+  clsx                        MIT
+  lucide-react                ISC
+  sonner                      MIT
+  tailwind-merge              MIT
+  tw-animate-css              MIT
+
+Build and test only (not shipped in the browser bundle):
+
+  typescript, @playwright/test (Apache-2.0); tailwindcss,
+  @tailwindcss/postcss, postcss, eslint, eslint-config-next, jest,
+  jest-environment-jsdom, @testing-library/react, @testing-library/jest-dom,
+  pngjs and the @types/* packages (MIT); pixelmatch (ISC).
+
+
+Container images
+----------------
+
+These are named in the compose files and pulled by the operator from their
+public registries at run time. This repository contains none of their code or
+binaries, and ShepHertz does not redistribute them. Operators should review
+the upstream licence text for every image they choose to deploy.
+
+Development, demo and production compose (docker-compose.yml,
+docker-compose.prod.yml, docker-compose.cov.yml):
+
+  postgres:16-bookworm                          PostgreSQL Licence
+  chrislusf/seaweedfs:4.48                      Apache-2.0
+  redis:7.2.10-alpine                           BSD-3-Clause
+  mcr.microsoft.com/azure-storage/azurite:3.33.0  MIT
+
+Object store specifically: the supplied Compose files and the Helm chart run
+SeaweedFS (source: https://github.com/seaweedfs/seaweedfs , Apache-2.0 per
+its LICENSE file), using the chrislusf/seaweedfs image that the SeaweedFS
+README publishes on Docker Hub, which allows anonymous pulls. The image is
+built on Alpine Linux, whose packages carry their own licences. The Hub talks
+to it only over the S3 HTTP API, using the Apache-2.0 minio Python client
+listed above (a generic S3 client; no MinIO server is involved). Any other
+S3-compatible endpoint can replace it through MINIO_ENDPOINT, or set
+DEFAULT_STORAGE_BACKEND=azure; see docs/EXTENDING.md.
+
+Redis specifically: the supplied Compose files pin `redis:7.2.10-alpine`,
+which is BSD-3-Clause. Redis 7.4 changed to the Redis Source Available License
+v2 and the Server Side Public License v1, neither of which is OSI-approved.
+Review that change before moving the pin beyond the 7.2 line. The Hub uses
+ordinary Redis commands for rate limiting and the optional job queue.
+
+Functional-test stack only (docker-compose.test.yml, never part of a
+deployment):
+
+  python:3.12-slim-bookworm                     PSF-2.0 plus Debian packages
+  quay.io/keycloak/keycloak:26.0.7              Apache-2.0
+  mailhog/mailhog:v1.0.1                        MIT
+  ghcr.io/mlflow/mlflow:v2.19.0                 Apache-2.0
+  curlimages/curl:8.11.1                        curl licence
+
+
+HOW THIS INVENTORY WAS PRODUCED, AND ITS LIMITS
+===============================================
+
+Direct Python licences were read from installed distribution metadata
+(License-Expression, then the License classifier, then the License field) for
+the versions that backend/requirements.txt resolves to. Direct JavaScript
+licences were read from the "license" field of each package's entry in
+frontend/package-lock.json. Container image licences are the licences those
+projects publish for the pinned tags.
+
+This inventory covers direct dependencies only. It is a human-readable aid,
+not a substitute for the lockfiles, the container image metadata or the
+upstream licence texts, and it can drift the moment a range pin resolves
+differently. frontend/package-lock.json alone records 747 package entries;
+their declared licences are predominantly MIT and ISC, with Apache-2.0,
+BSD-2-Clause, BSD-3-Clause, MPL-2.0, BlueOak-1.0.0, Python-2.0, CC0-1.0 and
+CC-BY-4.0 also present, and a small number of entries declaring nothing. The
+Python transitive set is not enumerated here at all.
+
+For anything that has to stand up to scrutiny, generate a machine-readable
+bill of materials from the exact lockfiles and images you are shipping rather
+than quoting this file.

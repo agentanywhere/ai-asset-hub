@@ -1,0 +1,11 @@
+# API-to-UI parity exemptions for _asset_router factory routes.
+# Format: ROUTE_KEY | reason
+# ROUTE_KEY is "METHOD /path" exactly as extracted from backend/app/api/_asset_router.py.
+# Staleness: if an exempt route later passes client, caller, and fullCoverage checks,
+# the gate fails until the line is deleted.
+
+POST /{asset_id}/restore | restoreAsset exists and Admin › Archive restores all seven types generically; parity will be complete when models, datasets and prompts gain the same per-type RestoreBanner already used by applications, tools, artefacts and modules.
+PATCH /{asset_id}/versions/{version_id} | version metadata remains API-only because frontend/lib/api.ts has no patchVersion or per-type equivalent; parity requires that client method and an editing interface.
+POST /{asset_id}/versions/{version_id}/content/presign-upload | the interface uses direct multipart uploadVersionContent and has no presign-upload client in frontend/lib/api.ts; parity requires a browser-safe presigned-upload flow and its client method.
+POST /{asset_id}/versions/{version_id}/content/commit | frontend/lib/api.ts has no client method for committing a completed presigned upload; parity requires that method and a presigned-upload interface that invokes it.
+GET /{asset_id}/versions/{version_id}/content/download-url | large programmatic transfers use getVersionContentDownloadUrl, while the interface deliberately streams GET …/content/download because SigV4 URLs contain the container-internal MinIO hostname and cannot be reached by a host browser; parity requires browser-reachable signed URLs before this route can become a safe interface option.

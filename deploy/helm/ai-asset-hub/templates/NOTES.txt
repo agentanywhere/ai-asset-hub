@@ -1,0 +1,11 @@
+Thank you for installing {{ .Chart.Name }}.
+
+Release: {{ .Release.Name }}
+
+Port-forward the UI (example):
+  kubectl port-forward svc/{{ include "ai-asset-hub.fullname" . }}-frontend 9000:3000
+
+Run DB migrations after install or upgrade:
+  kubectl exec deploy/{{ include "ai-asset-hub.fullname" . }}-api -- alembic upgrade head
+
+See deploy/helm/ai-asset-hub/README.md for ingress and external RDS/S3 notes.

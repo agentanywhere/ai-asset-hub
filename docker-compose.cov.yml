@@ -1,0 +1,76 @@
+# Isolated Postgres + SeaweedFS (S3) + Azurite + Redis for combined unit/integration coverage.
+# Distinct project name and host ports so it never collides with aihub-test or
+# developer compose. Tear down with: docker compose -p aihub-cov -f docker-compose.cov.yml down -v
+#
+# CI matrix legs may override COV_PROJECT / COV_DB_PORT / COV_MINIO_PORT /
+# COV_AZURITE_PORT / COV_REDIS_PORT so parallel runs on one agent do not collide
+# on host ports.
+name: ${COV_PROJECT:-aihub-cov}
+
+services:
+  redis:
+    image: redis:7.2.10-alpine
+    ports:
+      - "${COV_REDIS_PORT:-16380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: aihub
+      POSTGRES_PASSWORD: aihub
+      POSTGRES_DB: aihub
+    ports:
+      - "${COV_DB_PORT:-19532}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aihub -d aihub"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  seaweedfs:
+    # Single node: master + volume + filer + S3 gateway in one process (Apache-2.0,
+    # github.com/seaweedfs/seaweedfs; see NOTICE). S3 listens on 9000 so the
+    # MINIO_ENDPOINT port is unchanged. The gateway turns AWS_ACCESS_KEY_ID /
+    # AWS_SECRET_ACCESS_KEY into its admin identity; with no identity configured
+    # SeaweedFS would accept anonymous requests, so never leave them empty.
+    image: chrislusf/seaweedfs:4.48
+    command:
+      - server
+      - -filer
+      - -s3
+      - -s3.port=9000
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+      - -master.volumeSizeLimitMB=256
+    environment:
+      AWS_ACCESS_KEY_ID: aihubcov
+      AWS_SECRET_ACCESS_KEY: aihubcov-minio-secret
+    ports:
+      - "${COV_MINIO_PORT:-19110}:9000"
+    healthcheck:
+      # S3 gateway and filer both answer: the filer is what stores bucket metadata.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/healthz >/dev/null && curl -fsS http://127.0.0.1:8888/healthz >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Microsoft Azurite — Azure Blob emulator for A2 integration tests (no cloud account).
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.33.0
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --skipApiVersionCheck
+    ports:
+      - "${COV_AZURITE_PORT:-10000}:10000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"require('net').connect(10000,'127.0.0.1',()=>process.exit(0)).on('error',()=>process.exit(1))\"",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20

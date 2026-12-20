@@ -1,0 +1,291 @@
+# Isolated functional-test stack (project name: aihub-test).
+# Does not collide with developer `docker compose up` (ports 9000/9001/9432/9010).
+#
+# Profiles:
+#   core     postgres, seaweedfs (S3), azurite, redis, webhook, api, frontend
+#   idp      Keycloak (OIDC) with seeded realm import
+#   mail     MailHog (SMTP + HTTP API for reset-token assertions)
+#   mlflow   MLflow tracking server (ENT-006 mirroring)
+#   metrics  enables Prometheus /metrics on the API (env overlay)
+#
+# Usage:
+#   ./scripts/test_stack.sh up
+#   ./scripts/test_stack.sh up idp mail mlflow metrics
+#   ./scripts/test_stack.sh wait
+#   ./scripts/test_stack.sh down
+
+name: aihub-test
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql+asyncpg://aihub:aihub@db:5432/aihub
+  MINIO_ENDPOINT: seaweedfs:9000
+  MINIO_ACCESS_KEY: aihubtest
+  MINIO_SECRET_KEY: aihubtest-minio-secret
+  REDIS_URL: redis://redis:6379/0
+  SECRET_KEY: aihub-test-stack-secret-key-9f3a2b
+  ADMIN_EMAIL: admin@localhost
+  ADMIN_PASSWORD: TestStackAdmin9!
+  DEMO_MODE: "true"
+  DEMO_EMAIL: demo@localhost
+  DEMO_PASSWORD: TestStackDemo9!
+  ALLOW_INSECURE_DEFAULTS: "false"
+  SEED_DEMO: "true"
+  CORS_ORIGINS: '["http://localhost:19000","http://frontend:3000"]'
+  API_PUBLIC_URL: http://localhost:19001
+  FRONTEND_BASE_URL: http://localhost:19000
+  # Deterministic test-only Ed25519 fixture. It is not a production credential.
+  HUB_SIGNING_KEY_B64URL: MC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g
+  HUB_PUBLIC_KEY_B64URL: MCowBQYDK2VwAyEAebVWLo_mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ
+  HUB_SIGNING_KID: aihub-test-2026
+  EDITION: ${AHUB_TEST_EDITION:-enterprise}
+  TENANT_ISOLATION_MODE: ${AHUB_TEST_TENANT_ISOLATION:-organization}
+  TENANT_ADMIN_BYPASS: "true"
+  PASSWORD_RESET_RETURN_LINK_DEBUG: "true"
+  SMTP_HOST: ${AHUB_TEST_SMTP_HOST:-}
+  SMTP_PORT: ${AHUB_TEST_SMTP_PORT:-1025}
+  SMTP_STARTTLS: "false"
+  SMTP_USE_SSL: "false"
+  EMAIL_FROM: noreply@aihub-test.local
+  # OIDC_* populated by test_stack.sh only when the idp profile is requested.
+  OIDC_ISSUER: ${AHUB_TEST_OIDC_ISSUER:-}
+  OIDC_CLIENT_ID: ${AHUB_TEST_OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${AHUB_TEST_OIDC_CLIENT_SECRET:-}
+  OIDC_PROVISION: ${AHUB_TEST_OIDC_PROVISION:-false}
+  PROMETHEUS_METRICS_ENABLED: ${AHUB_TEST_METRICS_ENABLED:-false}
+  METRICS_TOKEN: ${AHUB_TEST_METRICS_TOKEN:-aihub-test-metrics-token}
+  MODULE_WEBHOOK_URL: ${AHUB_TEST_MODULE_WEBHOOK_URL:-http://webhook:8080/hook}
+  MODULE_WEBHOOK_SECRET: ${AHUB_TEST_MODULE_WEBHOOK_SECRET:-aihub-test-webhook-secret}
+  ALERTMANAGER_WEBHOOK_URL: ${AHUB_TEST_ALERTMANAGER_WEBHOOK_URL:-http://webhook:8080/alert}
+  EVAL_WEBHOOK_URL: ${AHUB_TEST_EVAL_WEBHOOK_URL:-http://webhook:8080/eval}
+  EVAL_WEBHOOK_SECRET: ${AHUB_TEST_EVAL_WEBHOOK_SECRET:-aihub-test-webhook-secret}
+  URL_GUARD_ALLOW_PRIVATE: "true"
+  OIDC_DOMAIN_ORG_MAPPING_ENABLED: ${AHUB_TEST_OIDC_DOMAIN_ORG_MAPPING:-true}
+  SAML_IDP_METADATA_URL: ${AHUB_TEST_SAML_IDP_METADATA_URL:-}
+  SAML_PROVISION: ${AHUB_TEST_SAML_PROVISION:-true}
+  # Product default is 600/min. Keep that so the catalogue suite is not starved.
+  # SDK-020 seeds Redis for one principal to trip 429 deliberately.
+  RATE_LIMIT_AUTHENTICATED_PER_PRINCIPAL: ${AHUB_TEST_API_RATE_LIMIT:-600}
+
+services:
+  db:
+    profiles: ["core"]
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: aihub
+      POSTGRES_PASSWORD: aihub
+      POSTGRES_DB: aihub
+    volumes:
+      - aihub_test_pgdata:/var/lib/postgresql/data
+    ports:
+      - "19432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aihub -d aihub"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  seaweedfs:
+    profiles: ["core"]
+    # Single node: master + volume + filer + S3 gateway in one process (Apache-2.0,
+    # github.com/seaweedfs/seaweedfs; see NOTICE). S3 listens on 9000 so the
+    # MINIO_ENDPOINT port is unchanged. The gateway turns AWS_ACCESS_KEY_ID /
+    # AWS_SECRET_ACCESS_KEY into its admin identity; with no identity configured
+    # SeaweedFS would accept anonymous requests, so never leave them empty.
+    image: chrislusf/seaweedfs:4.48
+    command:
+      - server
+      - -filer
+      - -s3
+      - -s3.port=9000
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+      - -master.volumeSizeLimitMB=256
+    environment:
+      AWS_ACCESS_KEY_ID: aihubtest
+      AWS_SECRET_ACCESS_KEY: aihubtest-minio-secret
+    volumes:
+      - aihub_test_seaweedfsdata:/data
+    ports:
+      - "19010:9000"
+    healthcheck:
+      # S3 gateway and filer both answer: the filer is what stores bucket metadata.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/healthz >/dev/null && curl -fsS http://127.0.0.1:8888/healthz >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Azure Blob emulator for A2 adapter tests (optional; coverage stack also runs Azurite).
+  # Host port 11000 avoids colliding with aihub-cov Azurite on 10000.
+  azurite:
+    profiles: ["core"]
+    image: mcr.microsoft.com/azure-storage/azurite:3.33.0
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --skipApiVersionCheck
+    ports:
+      - "11000:10000"
+
+  redis:
+    profiles: ["core"]
+    image: redis:7.2.10-alpine
+    ports:
+      - "19379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  webhook:
+    profiles: ["core"]
+    image: python:3.12-slim-bookworm
+    volumes:
+      - ./docker/webhook_receiver.py:/app/webhook_receiver.py:ro
+    command: ["python", "/app/webhook_receiver.py"]
+    ports:
+      - "18080:8080"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=2)\"",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
+  api:
+    profiles: ["core"]
+    image: ${AIHUB_TEST_API_IMAGE:-aihub-test-api}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    environment:
+      <<: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      webhook: { condition: service_healthy }
+    ports:
+      - "19001:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c 'import urllib.request,sys; sys.exit(0) if urllib.request.urlopen(\"http://127.0.0.1:8000/api/health\", timeout=3).status==200 else sys.exit(1)'",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+  frontend:
+    profiles: ["core"]
+    image: ${AIHUB_TEST_FRONTEND_IMAGE:-aihub-test-frontend}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://api:8000
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "19000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"require('http').get('http://127.0.0.1:3000',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+
+  keycloak:
+    profiles: ["idp"]
+    image: quay.io/keycloak/keycloak:26.0.7
+    command:
+      - start-dev
+      - --import-realm
+      - --http-port=8080
+      - --hostname=localhost
+      - --hostname-strict=false
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: TestKeycloakAdmin9!
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: "19180"
+      KC_HOSTNAME_STRICT: "false"
+      KC_PROXY_HEADERS: xforwarded
+    volumes:
+      - ./docker/keycloak/aihub-realm.json:/opt/keycloak/data/import/aihub-realm.json:ro
+    ports:
+      - "19180:8080"
+
+  mail:
+    profiles: ["mail"]
+    # Official MailHog image is amd64; force platform so Apple Silicon still runs it.
+    platform: linux/amd64
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "11025:1025"
+      - "18025:8025"
+    # No in-image healthcheck; test_stack.sh wait polls the host-published HTTP API.
+
+  mlflow:
+    profiles: ["mlflow"]
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:///mlflow/mlflow.db
+      - --default-artifact-root=/mlflow/artifacts
+    volumes:
+      - aihub_test_mlflow:/mlflow
+    ports:
+      - "15000:5000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+
+  # Marker service: starting the metrics profile exports AHUB_TEST_METRICS_ENABLED=true
+  # via test_stack.sh before `compose up`. This container only asserts the API metrics
+  # endpoint is authenticated once core is healthy.
+  metrics-probe:
+    profiles: ["metrics"]
+    image: curlimages/curl:8.11.1
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      METRICS_TOKEN: ${AHUB_TEST_METRICS_TOKEN:-aihub-test-metrics-token}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        code=$$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $$METRICS_TOKEN" http://api:8000/metrics || true)
+        echo "metrics HTTP $$code"
+        test "$$code" = "200"
+    restart: "no"
+
+volumes:
+  aihub_test_pgdata: {}
+  aihub_test_seaweedfsdata: {}
+  aihub_test_mlflow: {}

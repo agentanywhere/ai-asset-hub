@@ -1,0 +1,18 @@
+# Audit-coverage exemptions for mutating OpenAPI routes.
+# Format: METHOD /path | reason
+# METHOD /path must match OpenAPI exactly (as emitted by FastAPI).
+# Empty reason, duplicate key, or malformed line is fatal.
+# Staleness: if an exempt route later gains a registered audit action (or its
+# handler gains record_audit_event when expectation is None), the gate fails
+# until the line is deleted.
+
+# --- Permanent by design: mutating HTTP verbs without durable state mutation ---
+POST /api/v1/prompts/{prompt_id}/preview | Permanent by design: preview executes a read-only render and persists no prompt, version, or execution state; request telemetry belongs in observability rather than the governance audit ledger.
+POST /api/v1/modules/{module_id}/versions/{version_id}/verify-signature | Permanent by design: signature verification is a side-effect-free cryptographic check against already-attested bytes and does not change package, signature, or custody state.
+
+PUT /api/v1/storage/filesystem/object | Permanent by design: this is the byte transport behind a filesystem-backend presigned upload URL, the equivalent of a direct PUT to S3, which the Hub never sees; it carries no user principal (the HMAC-signed URL is the credential), and the upload is audited where a user acts, at issuance (content.presign_upload) and at commit (content.commit).
+
+# --- Permanent by design: probes, synthetic fixtures, and advisory output ---
+POST /api/v1/observability/notifications/test | Permanent by design: this endpoint sends an ephemeral delivery probe and persists no notification, integration, or governance state; delivery outcome is operational telemetry.
+POST /api/v1/demo/seed | Permanent by design: this lab-only endpoint creates synthetic fixture data and is rejected on production-shaped deployments; fixture generation is not represented as operator provenance.
+POST /api/v1/discovery/assist | Permanent by design: assist returns advisory LLM output without persisting recommendations, catalogue changes, or user decisions; inference telemetry belongs in observability.

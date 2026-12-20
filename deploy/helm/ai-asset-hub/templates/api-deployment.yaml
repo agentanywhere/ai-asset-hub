@@ -1,0 +1,131 @@
+{{- $signingSecret := include "ai-asset-hub.signingSecretName" . -}}
+{{- $keystoreVolume := and (not $signingSecret) .Values.signing.persistence.enabled -}}
+{{- $fsStorage := .Values.filesystemStorage.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-asset-hub.fullname" . }}-api
+  labels:
+    {{- include "ai-asset-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+  {{- if or $keystoreVolume $fsStorage }}
+  # The generated-key and filesystem-storage volumes are ReadWriteOnce: stop the
+  # old pod before the new one starts.
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        {{- include "ai-asset-hub.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if or $keystoreVolume $fsStorage }}
+      securityContext:
+        # The image runs as uid 10001; make the persistent volumes writable for it.
+        fsGroup: 10001
+      {{- end }}
+      containers:
+        - name: api
+          image: "{{ .Values.api.image.registry }}/{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: {{ include "ai-asset-hub.fullname" . }}-app
+          env:
+            - name: EDITION
+              value: {{ .Values.api.env.edition | quote }}
+            - name: CORS_ORIGINS
+              value: {{ include "ai-asset-hub.corsOrigins" . | quote }}
+            - name: ADMIN_EMAIL
+              value: {{ .Values.api.env.adminEmail | quote }}
+            {{- if $fsStorage }}
+            - name: DEFAULT_STORAGE_BACKEND
+              value: filesystem
+            - name: FILESYSTEM_ROOT
+              value: {{ .Values.filesystemStorage.mountPath | quote }}
+            - name: FILESYSTEM_MIN_FREE_BYTES
+              value: {{ .Values.filesystemStorage.minFreeBytes | int64 | toString | quote }}
+            {{- end }}
+            {{- with .Values.api.env.trustedProxies }}
+            - name: TRUSTED_PROXIES
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if and (not .Values.minio.enabled) .Values.s3.existingSecret }}
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.s3.existingSecret }}
+                  key: MINIO_ACCESS_KEY
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.s3.existingSecret }}
+                  key: MINIO_SECRET_KEY
+            {{- end }}
+            {{- if $signingSecret }}
+            - name: HUB_SIGNING_KEY_B64URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $signingSecret }}
+                  key: HUB_SIGNING_KEY_B64URL
+            - name: HUB_PUBLIC_KEY_B64URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $signingSecret }}
+                  key: HUB_PUBLIC_KEY_B64URL
+            - name: HUB_SIGNING_KID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $signingSecret }}
+                  key: HUB_SIGNING_KID
+                  optional: true
+            {{- end }}
+          {{- if or $keystoreVolume $fsStorage }}
+          volumeMounts:
+            {{- if $keystoreVolume }}
+            - name: signing-keystore
+              mountPath: /app/.aihub
+            {{- end }}
+            {{- if $fsStorage }}
+            - name: filesystem-storage
+              mountPath: {{ .Values.filesystemStorage.mountPath | quote }}
+            {{- end }}
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              # With filesystem storage, readiness also probes the store.
+              path: {{ if $fsStorage }}/api/health/ready{{ else }}/api/health{{ end }}
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          {{- with .Values.api.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if or $keystoreVolume $fsStorage }}
+      volumes:
+        {{- if $keystoreVolume }}
+        - name: signing-keystore
+          persistentVolumeClaim:
+            claimName: {{ include "ai-asset-hub.fullname" . }}-signing
+        {{- end }}
+        {{- if $fsStorage }}
+        - name: filesystem-storage
+          persistentVolumeClaim:
+            claimName: {{ include "ai-asset-hub.fullname" . }}-objects
+        {{- end }}
+      {{- end }}

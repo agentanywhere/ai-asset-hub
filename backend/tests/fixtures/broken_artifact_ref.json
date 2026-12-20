@@ -1,0 +1,22 @@
+{
+  "_fixture": "broken_artifact_ref",
+  "_description": "A version whose artifact_ref points to an artifact ID that does not exist in the database. Used to verify that content_service.verify() returns ok=False with a descriptive error rather than crashing.",
+  "version": {
+    "id": "ver-broken-ref-00000000",
+    "content_kind": "artifact_ref",
+    "storage_path": null,
+    "external_uri": null,
+    "artifact_id": "art-does-not-exist-00000000",
+    "inline_content": null,
+    "endpoint_url": null,
+    "checksum_sha256": null,
+    "checksum_verified_at": null,
+    "file_size": null,
+    "content_type": null,
+    "media_type": null
+  },
+  "expected": {
+    "verify_ok": false,
+    "error_contains": "artifact"
+  }
+}

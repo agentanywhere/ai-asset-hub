@@ -1,0 +1,242 @@
+name: Community CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        # The application supports one Python major. A one-point matrix makes
+        # that boundary explicit without implying untested compatibility.
+        python: ["3.12"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend
+        run: pip install -r backend/requirements.txt ruff
+      - name: Check document references
+        run: python scripts/check_document_references.py
+      - name: Check documentation links, anchors, map and references
+        run: python scripts/check_docs.py
+      - name: Check generated API reference
+        run: python scripts/generate_api_reference.py --check
+      - name: Check generated edition guide
+        run: python scripts/generate_editions.py --check
+      - name: Validate functional catalogue contracts
+        run: |
+          python scripts/generate_functional_test_cases_xlsx.py
+          python scripts/validate_catalogue_contracts.py --from-app --no-results
+      - name: Ruff
+        run: |
+          ruff check backend/app backend/tests \
+            scripts/check_document_references.py scripts/check_docs.py \
+            scripts/generate_editions.py
+          bash -n scripts/run_community_determinism.sh
+      - name: Enforce unit count
+        run: python scripts/assert_pytest_unit_count.py
+      - name: Unit tests
+        env:
+          EDITION: community
+          TESTING: "1"
+        run: python -m pytest backend/tests/unit -m "not load and not integration" -q
+      - name: Unit and integration coverage gate
+        run: ./scripts/run_combined_coverage.sh gate
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-python-${{ matrix.python }}
+          path: |
+            backend/coverage-*.json
+            backend/coverage-*.xml
+            docs/qa/catalogue_contract_validation.txt
+
+  determinism:
+    name: Community status-map determinism
+    # Pinned, not ubuntu-latest: this job installs Playwright's Chromium
+    # with --with-deps, and Playwright trails support for the newest Ubuntu
+    # that ubuntu-latest moves to. 24.04 is the newest release Playwright
+    # 1.59.1 has an apt-dependency mapping for.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install backend and frontend
+        run: |
+          pip install -r backend/requirements.txt
+          npm ci --prefix frontend
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Compare two fresh-stack batteries
+        run: bash scripts/run_community_determinism.sh
+      - name: Upload determinism evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-determinism
+          path: |
+            .aihub-test/determinism/
+            frontend/playwright-report/
+      - name: Stop test stack
+        if: always()
+        run: ./scripts/test_stack.sh down
+
+  ui:
+    name: UI (Node 20)
+    # See the determinism job above: pinned for the same Playwright reason.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend
+        run: npm ci
+        working-directory: frontend
+      - name: Static and unit checks
+        run: |
+          npx tsc --noEmit
+          npm run lint
+          npm run test -- --coverage --runInBand
+        working-directory: frontend
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Start Community stack
+        run: |
+          AHUB_TEST_EDITION=community ./scripts/test_stack.sh up core
+          ./scripts/test_stack.sh wait core
+      - name: Browser tests
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:19000
+          PLAYWRIGHT_API_URL: http://localhost:19001
+          PLAYWRIGHT_WORKERS: "1"
+          CI: "true"
+        run: npx playwright test
+        working-directory: frontend
+      - name: Upload UI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-node-20
+          path: |
+            frontend/coverage/
+            frontend/playwright-report/
+            frontend/test-results/
+      - name: Stop test stack
+        if: always()
+        run: ./scripts/test_stack.sh down
+
+  docker:
+    name: shipping images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AIHUB_TEST_API_IMAGE: ai-asset-hub-api-ci:${{ github.sha }}
+      AIHUB_TEST_FRONTEND_IMAGE: ai-asset-hub-frontend-ci:${{ github.sha }}
+      AIHUB_SKIP_BUILD: "1"
+      AHUB_TEST_EDITION: community
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build shipping images
+        run: |
+          docker build -t "$AIHUB_TEST_API_IMAGE" backend
+          docker build -t "$AIHUB_TEST_FRONTEND_IMAGE" \
+            --build-arg NEXT_PUBLIC_API_URL=http://api:8000 frontend
+      - name: Install pinned Trivy
+        run: |
+          TRIVY_VERSION=0.74.0
+          case "$(uname -m)" in
+            x86_64) TRIVY_ASSET="Linux-64bit" ;;
+            aarch64|arm64) TRIVY_ASSET="Linux-ARM64" ;;
+            *) echo "Unsupported architecture: $(uname -m)"; exit 1 ;;
+          esac
+          TRIVY_DIR="$RUNNER_TEMP/trivy-$TRIVY_VERSION"
+          mkdir -p "$TRIVY_DIR"
+          curl -fsSL \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_${TRIVY_ASSET}.tar.gz" \
+            | tar -xz -C "$TRIVY_DIR" trivy
+          echo "$TRIVY_DIR" >> "$GITHUB_PATH"
+      - name: Scan shipping images
+        run: |
+          trivy image --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+            --format json --output "$RUNNER_TEMP/trivy-api.json" \
+            "$AIHUB_TEST_API_IMAGE"
+          trivy image --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+            --format json --output "$RUNNER_TEMP/trivy-frontend.json" \
+            "$AIHUB_TEST_FRONTEND_IMAGE"
+          python scripts/check_security_exemptions.py trivy \
+            --report "$RUNNER_TEMP/trivy-api.json" \
+            --report "$RUNNER_TEMP/trivy-frontend.json" \
+            --exemptions scripts/trivy_image_exemptions.txt
+      - name: Run backend tests inside the API image
+        run: |
+          docker run --rm --user root --entrypoint sh \
+            -e EDITION=community -e TESTING=1 \
+            -v "$PWD/scripts:/scripts:ro" \
+            -v "$PWD/backend:/backend:ro" \
+            -v "$PWD/docs:/docs:ro" \
+            -v "$PWD/frontend:/frontend:ro" \
+            -v "$PWD/sdk:/sdk:ro" \
+            -v "$PWD/.github:/.github:ro" \
+            -v "$PWD/.env.example:/.env.example:ro" \
+            "$AIHUB_TEST_API_IMAGE" \
+            -c 'cp -a /install/lib/python3.12/site-packages/. \
+              /usr/local/lib/python3.12/site-packages/ && \
+              su -s /bin/sh appuser -c \
+              "python -m pytest tests/unit -m \"not load and not integration\" -q"'
+      - name: Run the seeded demo from shipping images
+        run: |
+          ./scripts/test_stack.sh up core
+          ./scripts/test_stack.sh wait core
+          curl --fail --silent http://localhost:19001/api/v1/edition \
+            | jq -e '.edition == "community"'
+          curl --fail --silent http://localhost:19000/ >/dev/null
+          docker compose -p aihub-test -f docker-compose.test.yml \
+            exec -T api python -c "from app.main import app; assert app"
+      - name: Capture image and stack evidence
+        if: always()
+        run: |
+          mkdir -p .aihub-test/docker
+          docker image inspect "$AIHUB_TEST_API_IMAGE" \
+            "$AIHUB_TEST_FRONTEND_IMAGE" > .aihub-test/docker/images.json || true
+          docker stats --no-stream > .aihub-test/docker/stats.txt 2>&1 || true
+          cat .aihub-test/docker/stats.txt || true
+          docker compose -p aihub-test -f docker-compose.test.yml \
+            logs --no-color > .aihub-test/docker/compose.log 2>&1 || true
+      - name: Upload Docker evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shipping-images
+          path: .aihub-test/docker/
+      - name: Stop test stack
+        if: always()
+        run: ./scripts/test_stack.sh down

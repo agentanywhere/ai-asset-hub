@@ -1,0 +1,34 @@
+# Minimal install values for a single-replica Hub with the bundled Postgres,
+# Redis and object store (SeaweedFS). Non-secret settings only: the secrets go in a separate file
+# you generate once and keep (README.md, "Minimal install"), so that
+# `helm upgrade` reuses them.
+#
+#   helm upgrade --install hub ./deploy/helm/ai-asset-hub \
+#     --namespace aihub --create-namespace \
+#     -f deploy/helm/ai-asset-hub/values.example.yaml -f hub-secrets.yaml
+
+api:
+  image:
+    registry: registry.example.com              # the registry you pushed to
+    repository: your-namespace/ai-asset-hub-api
+    tag: "0.7.3"
+  env:
+    edition: community
+    adminEmail: admin@example.com
+    # corsOrigins defaults to secrets.frontendBaseUrl.
+
+frontend:
+  image:
+    registry: registry.example.com
+    repository: your-namespace/ai-asset-hub-frontend
+    tag: "0.7.3"
+
+secrets:
+  # Port-forward addresses (README.md); change them when you add an ingress.
+  apiPublicUrl: "http://localhost:9001"
+  frontendBaseUrl: "http://localhost:9000"
+
+# The signing key comes from hub-secrets.yaml (signing.privateKeyB64url and
+# signing.publicKeyB64url). Without it, the API generates one and keeps it on
+# the signing.persistence volume; that works for one replica, but production
+# should always supply a key it has backed up.

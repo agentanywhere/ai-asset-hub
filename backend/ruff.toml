@@ -1,0 +1,16 @@
+# Ruff config for CI lint gate (GitHub Actions + Azure Pipelines).
+# Default ruff (all rules) fails hundreds of FastAPI-idiomatic B008 findings;
+# this file scopes the merge gate to correctness (pycodestyle E + pyflakes F).
+target-version = "py312"
+line-length = 120
+src = ["app", "tests"]
+
+[lint]
+select = ["E", "F"]
+ignore = [
+  "E501",  # line length — not a merge blocker
+  "E712",  # SQLAlchemy column == True/False is intentional SQL, not Python truthiness
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["F401", "F811", "E402"]

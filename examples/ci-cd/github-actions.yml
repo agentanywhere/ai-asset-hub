@@ -1,0 +1,138 @@
+# .github/workflows/ai-hub-register-promote.yml
+#
+# Full AI Asset Hub pipeline example for GitHub Actions.
+# Demonstrates: register model, upload artefact, create version, verify, promote lifecycle.
+#
+# Prerequisites
+# -------------
+# 1. Add GitHub secrets: AHUB_BASE_URL, AHUB_API_KEY
+# 2. The runner must be able to reach the hub (VPC peering / tunnel if self-hosted).
+#
+# Usage
+# -----
+# Trigger manually or on tag push:
+#   workflow_dispatch  -> run for any branch
+#   push tags: ['v*'] -> runs on version tags
+
+name: Register and promote model in AI Asset Hub
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_name:
+        description: "Model name (defaults to repo name + SHA)"
+        required: false
+  push:
+    tags:
+      - "v*"
+
+env:
+  AHUB_BASE_URL: ${{ secrets.AHUB_BASE_URL }}
+  AHUB_API_KEY:  ${{ secrets.AHUB_API_KEY }}
+
+jobs:
+  register:
+    name: Register model in AI Asset Hub
+    runs-on: ubuntu-latest
+
+    outputs:
+      model_id: ${{ steps.register.outputs.model_id }}
+      version_id: ${{ steps.version.outputs.version_id }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The SDK is not published on PyPI. Install it from this repository and
+      # pin to a tag rather than tracking a branch. See docs/CONSUMER-CI.md.
+      - name: Install AI Asset Hub SDK
+        run: pip install "git+https://github.com/agentanywhere/ai-asset-hub.git#subdirectory=sdk/python"
+
+      # ------------------------------------------------------------------
+      # Step 1: Register (or verify) the model record
+      # ------------------------------------------------------------------
+      - name: Register model
+        id: register
+        run: |
+          MODEL_NAME="${{ github.event.inputs.model_name || format('{0}-{1}', github.event.repository.name, github.sha) }}"
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          [ -z "${VERSION}" ] && VERSION="${{ github.sha }}"
+
+          RESULT=$(ahub --output json model create \
+            --name "${MODEL_NAME}" \
+            --description "Registered from GitHub Actions (run ${{ github.run_id }})" \
+            --owner "${{ github.actor }}" \
+            --tags "github,automated,${GITHUB_REF_TYPE}" \
+            --set "license=Apache-2.0" 2>&1) || true
+
+          # If name already taken the API returns 400; resolve by listing
+          if echo "${RESULT}" | grep -q '"id"'; then
+            MODEL_ID=$(echo "${RESULT}" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+          else
+            MODEL_ID=$(ahub --output json model list --query "${MODEL_NAME}" | \
+              python3 -c "import sys,json; d=json.load(sys.stdin); print(d['items'][0]['id'])")
+          fi
+          echo "model_id=${MODEL_ID}" >> "$GITHUB_OUTPUT"
+          echo "Registered model ${MODEL_NAME} -> ${MODEL_ID}"
+
+      # ------------------------------------------------------------------
+      # Step 2: Create a version record
+      # ------------------------------------------------------------------
+      - name: Create model version
+        id: version
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          [ -z "${VERSION}" ] && VERSION="0.0.${{ github.run_number }}"
+
+          VER=$(ahub --output json model version-create "${{ steps.register.outputs.model_id }}" \
+            --version "${VERSION}" \
+            --framework pytorch \
+            --task classification)
+          VERSION_ID=$(echo "${VER}" | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+          echo "version_id=${VERSION_ID}" >> "$GITHUB_OUTPUT"
+          echo "Created version ${VERSION} -> ${VERSION_ID}"
+
+      # ------------------------------------------------------------------
+      # Step 3: Upload model artefact (optional; requires a saved model file)
+      # ------------------------------------------------------------------
+      - name: Upload model artefact
+        if: hashFiles('model.pkl') != ''
+        run: |
+          ahub --output json model content-upload \
+            "${{ steps.register.outputs.model_id }}" \
+            "${{ steps.version.outputs.version_id }}" \
+            --file model.pkl
+
+      # ------------------------------------------------------------------
+      # Step 4: Verify content integrity
+      # ------------------------------------------------------------------
+      - name: Verify content
+        if: hashFiles('model.pkl') != ''
+        run: |
+          ahub --output json model content-verify \
+            "${{ steps.register.outputs.model_id }}" \
+            "${{ steps.version.outputs.version_id }}"
+
+  publish:
+    name: Publish model version
+    runs-on: ubuntu-latest
+    needs: register
+    environment: production  # gates on manual approval in GitHub Environments
+
+    steps:
+      # Lifecycle is driven through the REST API here, so this job needs only
+      # curl. The API states are draft, published, deprecated and retired; SDK
+      # 0.6.0 and later also accept them: `ahub model version-lifecycle <id>
+      # <vid> --status published` (older CLIs offered choices the API refused).
+      # See docs/CONSUMER-CI.md.
+      - name: Transition draft to published
+        run: |
+          curl --fail --silent --show-error \
+            -X POST "${AHUB_BASE_URL}/api/v1/models/${{ needs.register.outputs.model_id }}/versions/${{ needs.register.outputs.version_id }}/lifecycle" \
+            -H "X-API-Key: ${AHUB_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{"status": "published"}'

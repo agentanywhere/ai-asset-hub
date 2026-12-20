@@ -1,0 +1,21 @@
+{{- if .Values.filesystemStorage.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "ai-asset-hub.fullname" . }}-objects
+  labels:
+    {{- include "ai-asset-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  annotations:
+    # Uploaded content: kept across `helm uninstall`.
+    helm.sh/resource-policy: keep
+spec:
+  # One node, one writer. ReadWriteMany (NFS and similar) is not supported.
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.filesystemStorage.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.filesystemStorage.size | quote }}
+{{- end }}

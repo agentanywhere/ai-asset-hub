@@ -1,0 +1,104 @@
+# AI Asset Hub - "lite" Compose: no object-store container.
+# Content is kept by the API's filesystem storage backend in the named volume
+# `hubobjects`, mounted at /app/data/objects. Development and evaluation on one
+# machine only; see docs/how-to/run-without-an-object-store.md for the limits.
+#
+# Run:   docker compose -f docker-compose.lite.yml up --build
+# Reset: docker compose -f docker-compose.lite.yml down -v   (deletes all content)
+#
+# Uses the same host ports as docker-compose.yml (UI 9000, API 9001,
+# Postgres 9432), so stop that stack first. The project name is fixed
+# (aihub-lite) so its volumes never mix with the default stack's.
+
+name: aihub-lite
+
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: aihub
+      POSTGRES_PASSWORD: aihub
+      POSTGRES_DB: aihub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "9432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aihub -d aihub"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+
+  redis:
+    # Not an object store: the API keeps its token revocation list here.
+    image: redis:7.2.10-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    environment:
+      DATABASE_URL: postgresql+asyncpg://aihub:aihub@db:5432/aihub
+      REDIS_URL: redis://redis:6379/0
+      # Filesystem storage backend: no MINIO_* settings are needed.
+      DEFAULT_STORAGE_BACKEND: filesystem
+      FILESYSTEM_ROOT: /app/data/objects
+      FILESYSTEM_MIN_FREE_BYTES: ${FILESYSTEM_MIN_FREE_BYTES:-536870912}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      # Dev defaults are intentional; this file is not for production.
+      ALLOW_INSECURE_DEFAULTS: ${ALLOW_INSECURE_DEFAULTS:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@localhost}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin-change-me}
+      ADMIN_PASSWORD_RESET: ${ADMIN_PASSWORD_RESET:-false}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      DEMO_EMAIL: ${DEMO_EMAIL:-demo@localhost}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo-change-me}
+      CORS_ORIGINS: '["http://localhost:9000","http://frontend:9000"]'
+      # Presigned URLs for the filesystem backend point here, so it must be the
+      # address a browser or SDK client uses to reach the API.
+      API_PUBLIC_URL: http://localhost:9001
+      FRONTEND_BASE_URL: http://localhost:9000
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    volumes:
+      - hubobjects:/app/data/objects
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports:
+      - "9001:8000"
+    healthcheck:
+      # Readiness also probes the filesystem store (write, read, delete).
+      test: ["CMD-SHELL", "python -c 'import urllib.request,sys; sys.exit(0) if urllib.request.urlopen(\"http://127.0.0.1:8000/api/health/ready\", timeout=3).status==200 else sys.exit(1)'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 6
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://api:8000
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "9000:3000"
+
+
+volumes:
+  pgdata: {}
+  # All uploaded content. Back this up together with pgdata.
+  hubobjects: {}

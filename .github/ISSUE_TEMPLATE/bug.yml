@@ -1,0 +1,27 @@
+name: Bug report
+description: Report reproducible Community behaviour
+body:
+  - type: input
+    attributes:
+      label: Version
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Reproduction
+      description: Provide minimal commands, configuration with secrets removed, and observed output.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Checks
+      options:
+        - label: I reproduced this with Community and no optional Commercial package installed.
+          required: true
+        - label: I removed credentials and confidential data.
+          required: true

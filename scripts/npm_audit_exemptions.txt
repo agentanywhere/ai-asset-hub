@@ -1,0 +1,3 @@
+# HIGH/CRITICAL npm advisory exemptions.
+# Format: advisory ID | review-by date | reason
+# No open exemptions: the Next 14 residuals were remediated by the Next 15.5.28 upgrade.

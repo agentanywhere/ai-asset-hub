@@ -1,0 +1,22 @@
+{
+  "_fixture": "unreachable_external_uri",
+  "_description": "A version whose external_uri points to a host that will never respond (RFC 5737 documentation address, port 19). Used to verify that verify() returns ok=False with a connection error rather than hanging indefinitely or crashing.",
+  "version": {
+    "id": "ver-unreachable-uri-00000000",
+    "content_kind": "external_uri",
+    "storage_path": null,
+    "external_uri": "https://192.0.2.1:19/weights/model.pt",
+    "artifact_id": null,
+    "inline_content": null,
+    "endpoint_url": null,
+    "checksum_sha256": null,
+    "checksum_verified_at": null,
+    "file_size": null,
+    "content_type": null,
+    "media_type": null
+  },
+  "expected": {
+    "verify_ok": false,
+    "error_contains": "connect"
+  }
+}
