@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Table,
   TableBody,
@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { DateTime } from '@/components/DateTime';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -62,7 +63,7 @@ function locationValue(v: VersionRow): string {
   return '—';
 }
 
-function cellValue(v: VersionRow, key: string): string {
+function cellValue(v: VersionRow, key: string): ReactNode {
   if (key === 'location') return locationValue(v);
   if (key === 'checksum' || key === 'checksum_sha256') {
     const c = v.checksum_sha256;
@@ -70,7 +71,7 @@ function cellValue(v: VersionRow, key: string): string {
   }
   const val = v[key];
   if (val == null || val === '') return '—';
-  if (key === 'created_at') return new Date(val as string).toLocaleString();
+  if (key === 'created_at') return <DateTime value={String(val)} />;
   return String(val);
 }
 

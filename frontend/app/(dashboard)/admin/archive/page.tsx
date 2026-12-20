@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import type { Model, Dataset, Prompt, Application, Tool, Artifact } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { ApprovalStatusChip } from '@/components/asset/ApprovalStatusChip';
 import { ArchiveDialog } from '@/components/asset/ArchiveDialog';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
@@ -173,7 +174,7 @@ export default function ArchivePage() {
                   </td>
                   <td className="cell-muted">{item.owner ?? '—'}</td>
                   <td><ApprovalStatusChip status={item.approval_status} /></td>
-                  <td className="cell-muted">{new Date(item.created_at).toLocaleDateString()}</td>
+                  <td className="cell-muted"><DateTime value={item.created_at} dateOnly /></td>
                   <td>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <button

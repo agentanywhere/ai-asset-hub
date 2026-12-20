@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { api, type PendingModuleApproval } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { HelpIcon } from '@/components/HelpIcon';
 
@@ -61,7 +62,7 @@ export default async function PendingApprovalsPage() {
                   <td className="cell-muted">{p.module_name}</td>
                   <td className="mono">{p.version}</td>
                   <td className="cell-muted">{p.requested_by_user_id ?? '—'}</td>
-                  <td className="cell-muted">{new Date(p.created_at).toLocaleString()}</td>
+                  <td className="cell-muted"><DateTime value={p.created_at} /></td>
                   <td><Link href={`/modules/${p.module_id}`} className="cell-link">Review</Link></td>
                 </tr>
               ))

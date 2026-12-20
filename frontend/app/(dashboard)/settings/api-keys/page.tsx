@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, type ApiKeyRead, type ApiKeyCreated } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { Badge } from '@/components/ui/badge';
 import { SettingsNavTabs } from '@/components/SettingsNavTabs';
@@ -145,7 +146,7 @@ export default function ApiKeysPage() {
                       {k.key_prefix}
                     </code>
                   </td>
-                  <td className="cell-muted">{new Date(k.created_at).toLocaleString()}</td>
+                  <td className="cell-muted"><DateTime value={k.created_at} /></td>
                   <td>
                     {k.revoked ? (
                       <Badge data-testid="api-key-status" variant="secondary">revoked</Badge>

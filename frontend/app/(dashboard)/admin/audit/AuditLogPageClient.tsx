@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api, type AuditEventRead, type AuditExportFilters } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { AuditCefDownloadButton } from '@/components/AuditCefDownloadButton';
 import { AuditPdfDownloadButton } from '@/components/AuditPdfDownloadButton';
@@ -221,7 +222,7 @@ export function AuditLogPageClient() {
                 events.map((e) => (
                   <tr key={e.id}>
                     <td className="cell-muted" style={{ whiteSpace: 'nowrap' }}>
-                      {new Date(e.created_at).toLocaleString()}
+                      <DateTime value={e.created_at} />
                     </td>
                     <td>
                       <code className="mono" style={{ fontSize: '0.75rem' }}>

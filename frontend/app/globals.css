@@ -3403,6 +3403,18 @@ textarea.input {
   letter-spacing: 0.04em;
 }
 
+/* shadcn Button: the unlayered `* { padding: 0 }` reset above beats Tailwind's
+   layered px-* utilities, and without preflight a <button> keeps the browser's
+   own font. Restore both here; icon buttons stay square. */
+[data-slot='button'] {
+  padding-inline: 0.75rem;
+  font-family: var(--font-sans);
+}
+
+[data-slot='button'][data-size^='icon'] {
+  padding-inline: 0;
+}
+
 /* ========== U8c: Hub dark as the app default ==========
  * The internal app now opens in the same language as the front door.
  * Light remains one click away on the toggle; these rules only deepen dark.

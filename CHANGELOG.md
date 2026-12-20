@@ -95,6 +95,14 @@ Security:
   per-IP login and password-reset limits could be dodged. Behind a proxy, set
   `TRUSTED_PROXIES`, or every client counts as the proxy's address.
 
+Web interface:
+
+- Asset detail pages opened by link or refreshed keep the dark theme. Dates are
+  now shown in UTC (`2026-01-02 03:04:05 UTC`) on every page, so the server and
+  the browser render the same text; the mismatch made React rebuild the page in
+  the light theme. "Verify content" and the Delete buttons in the versions table
+  are legible in dark mode and have their padding back.
+
 Helm chart 0.4.0:
 
 - No insecure defaults: `minio.rootUser`, `minio.rootPassword` and

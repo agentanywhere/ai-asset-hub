@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { api } from '@/lib/api';
 import type { Tool } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { AssetRecommendationsPanel } from '@/components/AssetRecommendationsPanel';
 import { GovernanceRiskWizard } from '@/components/GovernanceRiskWizard';
@@ -72,7 +73,7 @@ export default async function ToolDetailPage({ params }: { params: Promise<{ id:
           <dt className="text-muted">Tags</dt>
           <dd>{(tool.tags?.length ?? 0) > 0 ? (tool.tags ?? []).join(', ') : '—'}</dd>
           <dt className="text-muted">Created</dt>
-          <dd>{new Date(tool.created_at).toLocaleString()}</dd>
+          <dd><DateTime value={tool.created_at} /></dd>
           <dt className="text-muted">EU AI Act risk tier</dt>
           <dd>{tool.eu_ai_act_risk_category ?? '—'}</dd>
           <dt className="text-muted">Governance attestation</dt>

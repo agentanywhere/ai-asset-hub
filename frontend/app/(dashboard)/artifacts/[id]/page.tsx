@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { api } from '@/lib/api';
 import type { Artifact } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { HelpIcon } from '@/components/HelpIcon';
 import { AssetRecommendationsPanel } from '@/components/AssetRecommendationsPanel';
@@ -74,7 +75,7 @@ export default async function ArtifactDetailPage({ params }: { params: Promise<{
           <dt className="text-muted">Tags</dt>
           <dd>{(artifact.tags?.length ?? 0) > 0 ? (artifact.tags ?? []).join(', ') : '—'}</dd>
           <dt className="text-muted">Created</dt>
-          <dd>{new Date(artifact.created_at).toLocaleString()}</dd>
+          <dd><DateTime value={artifact.created_at} /></dd>
         </dl>
       </div>
 

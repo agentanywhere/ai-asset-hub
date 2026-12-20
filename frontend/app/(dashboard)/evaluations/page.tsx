@@ -10,6 +10,7 @@ import {
   type Model,
   type Prompt,
 } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 
 function mergeMetricsFromPreset(preset: BenchmarkPreset | null): Record<string, unknown> | undefined {
@@ -337,7 +338,7 @@ export default function EvaluationsPage() {
                           '—'
                         )}
                       </td>
-                      <td className="cell-muted">{new Date(r.created_at).toLocaleString()}</td>
+                      <td className="cell-muted"><DateTime value={r.created_at} /></td>
                     </tr>
                   ))
                 )}

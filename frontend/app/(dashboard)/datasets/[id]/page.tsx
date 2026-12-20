@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { api } from '@/lib/api';
 import type { Dataset } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { AssetRecommendationsPanel } from '@/components/AssetRecommendationsPanel';
 import { DatasetActions } from './DatasetActions';
@@ -50,7 +51,7 @@ export default async function DatasetDetailPage({
           <dt className="text-muted">Tags</dt>
           <dd>{(dataset.tags?.length ?? 0) > 0 ? (dataset.tags ?? []).join(', ') : '—'}</dd>
           <dt className="text-muted">Created</dt>
-          <dd>{new Date(dataset.created_at).toLocaleString()}</dd>
+          <dd><DateTime value={dataset.created_at} /></dd>
         </dl>
       </div>
 
