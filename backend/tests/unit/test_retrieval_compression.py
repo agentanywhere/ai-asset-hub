@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 
 from app.core import custody as custody_mod
@@ -19,9 +20,15 @@ from app.core import signing as signing_mod
 from app.core.config import Settings
 from app.core.custody import probe_uri_size, update_version_custody_meta, verify_checksum_signature
 from app.workers import retrieval as retrieval_mod
-from app.workers.retrieval import RetrievalError, _scratch_path, run_retrieval_for_version
+from app.workers.retrieval import (
+    RetrievalError,
+    _scratch_path,
+    _start_scratch,
+    run_retrieval_for_version,
+)
 
 PAYLOAD = b"".join(b"line %d of a compressible file\n" % i for i in range(400))
+ETAG = '"one-revision"'
 
 
 class _Source:
@@ -73,6 +80,7 @@ def source():
             self.send_response(206 if start else 200)
             if start:
                 self.send_header("Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}")
+            self.send_header("ETag", ETAG)
             if compress:
                 self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(data) - start))
@@ -124,7 +132,9 @@ async def _ingest(source: _Source, *, scratch: bytes | None = None):
         version, source_uri=source.url, expected_size=await probe_uri_size(source.url)
     )
     if scratch is not None:
-        _scratch_path(version.id).write_bytes(scratch)
+        path = _scratch_path(version.id)
+        _start_scratch(path, source.url, httpx.Headers({"ETag": ETAG}))
+        path.write_bytes(scratch)
     result = await run_retrieval_for_version(AsyncMock(), version, asset_type="model")
     return version, result
 

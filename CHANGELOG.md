@@ -16,6 +16,13 @@ Custody:
   the SHA-256 and the signature are of the file itself, and refuses a server that
   compresses anyway with an error that says so. A retry that finds a complete or
   oversized partial download starts again instead of failing with HTTP 416.
+- A resumed custody download can no longer join bytes of two different files and
+  sign the result. This could happen when a download broke off and the same
+  version was retried with another address, or after the file at the source had
+  changed. The Hub now resumes only from the same address, when the source
+  confirms with a strong `ETag` or a `Last-Modified` date that the file is
+  unchanged. Otherwise it starts again, also for partial downloads left by
+  earlier versions.
 
 Storage:
 

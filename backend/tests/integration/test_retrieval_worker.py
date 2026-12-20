@@ -6,6 +6,7 @@ import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import httpx
 import pytest
 
 from app.core.config import get_settings
@@ -20,10 +21,13 @@ from app.core.storage.base import StorageObjectNotFoundError
 from app.core.storage.registry import get_storage_backend
 from app.models.model_asset import ModelAsset, ModelVersion
 from app.models.organization import Organization
-from app.workers.retrieval import _scratch_path, run_retrieval_for_version
+from app.workers.retrieval import _scratch_path, _start_scratch, run_retrieval_for_version
 from tests.integration.helpers import admin_headers
 
 pytestmark = pytest.mark.integration
+
+
+_ETAG = '"one-revision"'
 
 
 class _PayloadHandler(BaseHTTPRequestHandler):
@@ -48,6 +52,7 @@ class _PayloadHandler(BaseHTTPRequestHandler):
         body = data[start:]
         status = 206 if start > 0 else 200
         self.send_response(status)
+        self.send_header("ETag", _ETAG)
         if start > 0:
             self.send_header(
                 "Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}"
@@ -277,6 +282,7 @@ async def test_retrieval_resume_after_interrupt(client, http_blob_server):
         assert plan.run_retrieval
         # Simulate a mid-download scratch left by a prior crash.
         scratch = _scratch_path(vid)
+        _start_scratch(scratch, url, httpx.Headers({"ETag": _ETAG}))
         scratch.write_bytes(payload[:1500])
         update_version_custody_meta(
             ver,
