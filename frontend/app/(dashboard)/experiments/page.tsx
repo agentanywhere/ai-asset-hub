@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, type Dataset, type ExperimentRun, type Model, type Project } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 
 export default function ExperimentsPage() {
@@ -219,7 +220,7 @@ export default function ExperimentsPage() {
                           '—'
                         )}
                       </td>
-                      <td className="cell-muted">{new Date(r.updated_at).toLocaleString()}</td>
+                      <td className="cell-muted"><DateTime value={r.updated_at} /></td>
                     </tr>
                   ))
                 )}

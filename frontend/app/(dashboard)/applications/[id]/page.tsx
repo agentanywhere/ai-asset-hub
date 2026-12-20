@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { api } from '@/lib/api';
 import type { Application } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { AssetRecommendationsPanel } from '@/components/AssetRecommendationsPanel';
 import { GovernanceRiskWizard } from '@/components/GovernanceRiskWizard';
@@ -71,7 +72,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           <dt className="text-muted">Tags</dt>
           <dd>{(app.tags?.length ?? 0) > 0 ? (app.tags ?? []).join(', ') : '—'}</dd>
           <dt className="text-muted">Created</dt>
-          <dd>{new Date(app.created_at).toLocaleString()}</dd>
+          <dd><DateTime value={app.created_at} /></dd>
           <dt className="text-muted">EU AI Act risk tier</dt>
           <dd>{app.eu_ai_act_risk_category ?? '—'}</dd>
           <dt className="text-muted">Governance attestation</dt>

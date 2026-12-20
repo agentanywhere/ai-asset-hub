@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { api } from '@/lib/api';
 import type { Model } from '@/lib/api';
+import { DateTime } from '@/components/DateTime';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { LineagePanel } from '@/components/LineagePanel';
 import { AssetRecommendationsPanel } from '@/components/AssetRecommendationsPanel';
@@ -62,7 +63,7 @@ export default async function ModelDetailPage({
           <dt className="text-muted">Tags</dt>
           <dd>{(model.tags?.length ?? 0) > 0 ? (model.tags ?? []).join(', ') : '—'}</dd>
           <dt className="text-muted">Created</dt>
-          <dd>{new Date(model.created_at).toLocaleString()}</dd>
+          <dd><DateTime value={model.created_at} /></dd>
           <dt className="text-muted">EU AI Act risk tier</dt>
           <dd>{model.eu_ai_act_risk_category ?? '—'}</dd>
           <dt className="text-muted">Governance attestation</dt>
