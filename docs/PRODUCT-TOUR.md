@@ -85,7 +85,7 @@ also publishes it. Try it yourself in
 
 ![The audit log, listing verification, update, sign-in and creation events with their details](img/ui/audit-log.png)
 
-Who did what, to which asset, and when. Admins can filter by action, resource,
+Who did what, to which asset, and when, with times in UTC. Admins can filter by action, resource,
 person and time. Every action name is listed in
 [Audit events](reference/audit-events.md).
 
