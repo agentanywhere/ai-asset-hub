@@ -16,10 +16,19 @@ Resumability and idempotency
 
 * **Scratch-file resume.** Bytes are first appended to a local scratch file
   (``{tmpdir}/aihub-retrieval/{version_id}.part``). On retry, if the scratch
-  exists, the worker issues ``Range: bytes=<n>-`` against the source and
-  continues. Only after the scratch is complete and the checksum matches does
+  holds the start of the same file, the worker issues ``Range: bytes=<n>-``
+  against the source and continues. Only after the scratch is complete and the
+  checksum matches does
   the worker stream once into the placed backend via
   :func:`get_storage_backend`.
+
+* **Never two files joined.** A ``.part.json`` record next to the scratch holds the
+  source address, the file's size and its strong validator (a strong ETag, or a
+  ``Last-Modified`` that qualifies). The worker resumes only for the same address,
+  with that validator in ``If-Range``, and only when the answer is for the same
+  validator and its ``Content-Range`` starts where the scratch ends. In every other
+  case, including a scratch without a record, it starts again from zero. A lock
+  file keeps a second retrieval on the same host away from a scratch in use.
 
 * **The file itself, uncompressed.** Every request sends
   ``Accept-Encoding: identity``. A source that answers with a
@@ -42,11 +51,17 @@ Resumability and idempotency
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
+import json
 import logging
 import os
+import re
 import tempfile
-from dataclasses import dataclass
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, BinaryIO
 from urllib.parse import urlparse
@@ -96,6 +111,128 @@ def _scratch_path(version_id: str) -> Path:
     root = Path(tempfile.gettempdir()) / "aihub-retrieval"
     root.mkdir(parents=True, exist_ok=True)
     return root / f"{version_id}.part"
+
+
+@dataclass(frozen=True)
+class _PartialSource:
+    """Which file the bytes in a scratch are the start of."""
+
+    uri_sha256: str  # hashed, because an address can carry credentials
+    validator: str
+    size: int | None
+
+
+def _record_path(scratch: Path) -> Path:
+    return scratch.with_name(f"{scratch.name}.json")
+
+
+def _discard_scratch(scratch: Path) -> None:
+    # Bytes first: a record without bytes is harmless, bytes with a record that is
+    # not theirs are not.
+    scratch.unlink(missing_ok=True)
+    _record_path(scratch).unlink(missing_ok=True)
+
+
+def _uri_sha256(uri: str) -> str:
+    return hashlib.sha256(uri.encode("utf-8")).hexdigest()
+
+
+def _strong_validator(headers: httpx.Headers) -> str | None:
+    """The value ``If-Range`` may carry for this response (RFC 9110, 13.1.5)."""
+    etag = headers.get("etag")
+    if etag:
+        return etag if etag.startswith('"') else None
+    modified = headers.get("last-modified")
+    if not modified:
+        return None
+    try:
+        age = parsedate_to_datetime(headers["date"]) - parsedate_to_datetime(modified)
+    except (KeyError, TypeError, ValueError):
+        return None
+    # Within the same second the file could change again under the same date.
+    return modified if age.total_seconds() >= 1 else None
+
+
+def _start_scratch(scratch: Path, uri: str, headers: httpx.Headers) -> None:
+    """Clear the scratch, and record what it is about to hold if that can be resumed."""
+    _discard_scratch(scratch)
+    validator = _strong_validator(headers)
+    if validator:
+        length = headers.get("content-length", "")
+        source = _PartialSource(
+            uri_sha256=_uri_sha256(uri),
+            validator=validator,
+            size=int(length) if length.isdigit() else None,
+        )
+        _record_path(scratch).write_text(json.dumps(asdict(source)), encoding="utf-8")
+
+
+def _resumable_source(scratch: Path, uri: str, expected_size: int | None) -> _PartialSource | None:
+    """The record of a scratch that can be continued from ``uri``, else None."""
+    existing = scratch.stat().st_size if scratch.exists() else 0
+    if existing == 0 or (expected_size and existing >= expected_size):
+        # In the second case a Range past the end would be HTTP 416 on every retry.
+        return None
+    try:
+        source = _PartialSource(**json.loads(_record_path(scratch).read_text(encoding="utf-8")))
+    except (OSError, TypeError, ValueError):
+        return None
+    return source if source.uri_sha256 == _uri_sha256(uri) else None
+
+
+def _resumed_size(
+    response: httpx.Response,
+    source: _PartialSource,
+    *,
+    existing: int,
+    expected_size: int | None,
+) -> int | None:
+    """Size of the whole file if a 206 continues the scratch, else None."""
+    # Checked here too, because a server may honour Range and ignore If-Range. A
+    # 206 must repeat the ETag but may leave out Last-Modified (RFC 9110, 15.3.7).
+    if source.validator.startswith('"'):
+        current = response.headers.get("etag")
+    else:
+        current = response.headers.get("last-modified", source.validator)
+    content_range = re.fullmatch(
+        r"bytes (\d+)-\d+/(\d+)", response.headers.get("content-range", "").strip()
+    )
+    if current != source.validator or content_range is None:
+        return None
+    start, total = int(content_range[1]), int(content_range[2])
+    if start != existing or total != (source.size or total) or total != (expected_size or total):
+        return None
+    return total
+
+
+@contextmanager
+def _exclusive_scratch(scratch: Path) -> Iterator[None]:
+    """Keep every other retrieval on this host away from ``scratch``.
+
+    The database row lock on the version already makes requests wait for each other.
+    This covers a retrieval that lost its database connection and is still writing.
+    """
+    lock_path = scratch.with_name(f"{scratch.name}.lock")
+    while True:
+        lock = lock_path.open("ab")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            lock.close()
+            raise RetrievalError(
+                "This version is already being retrieved; try again when that has finished"
+            ) from None
+        try:
+            if os.path.samestat(os.fstat(lock.fileno()), lock_path.stat()):
+                break
+        except FileNotFoundError:
+            pass
+        lock.close()  # The previous holder removed this lock file; take a new one.
+    try:
+        yield
+    finally:
+        lock_path.unlink(missing_ok=True)
+        lock.close()
 
 
 def _clear_content_to_none(version: Any) -> None:
@@ -192,42 +329,55 @@ async def _download_resumable(
     except UrlGuardError as e:
         raise RetrievalError(f"Source URI rejected by URL guard: {e}") from e
 
-    resumed = scratch.exists() and scratch.stat().st_size > 0
-    existing = scratch.stat().st_size if resumed else 0
-    if expected_size and existing >= expected_size:
-        # Nothing left to ask for: a Range past the end is HTTP 416 on every retry.
-        scratch.unlink(missing_ok=True)
-        existing = 0
-        resumed = False
-    headers = dict(IDENTITY_ENCODING_HEADERS)
-    if existing > 0:
-        headers["Range"] = f"bytes={existing}-"
-
+    source = _resumable_source(scratch, uri, expected_size)
     timeout = httpx.Timeout(None, connect=30.0)
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
         try:
-            async with client.stream("GET", uri, headers=headers) as response:
-                if response.status_code >= 400:
-                    raise RetrievalError(
-                        f"Source GET failed with HTTP {response.status_code}"
-                    )
-                encoding = response_content_encoding(response.headers)
-                if encoding:
-                    raise RetrievalError(
-                        f"Source sent a compressed response (Content-Encoding: {encoding}) "
-                        "although the Hub asked for the file uncompressed, so its size and "
-                        "digest cannot be verified. Use a URL that serves the file as is, "
-                        "or upload the file."
-                    )
-                if existing > 0 and response.status_code == 200:
-                    # Server ignored Range and is sending the whole file; overwrite
-                    # the scratch to avoid corruption.
-                    existing = 0
-                    resumed = False
-                mode = "ab" if existing > 0 else "wb"
-                with scratch.open(mode) as out:
-                    async for chunk in response.aiter_bytes(chunk_size):
-                        out.write(chunk)
+            while True:
+                headers = dict(IDENTITY_ENCODING_HEADERS)
+                existing = 0
+                if source:
+                    existing = scratch.stat().st_size
+                    headers["Range"] = f"bytes={existing}-"
+                    headers["If-Range"] = source.validator
+                async with client.stream("GET", uri, headers=headers) as response:
+                    if source and response.status_code == 416:
+                        source = None
+                        continue
+                    if response.status_code >= 400:
+                        raise RetrievalError(
+                            f"Source GET failed with HTTP {response.status_code}"
+                        )
+                    encoding = response_content_encoding(response.headers)
+                    if encoding:
+                        raise RetrievalError(
+                            f"Source sent a compressed response (Content-Encoding: {encoding}) "
+                            "although the Hub asked for the file uncompressed, so its size and "
+                            "digest cannot be verified. Use a URL that serves the file as is, "
+                            "or upload the file."
+                        )
+                    if response.status_code == 206:
+                        if not source:
+                            raise RetrievalError(
+                                "Source sent part of the file (HTTP 206) although the Hub "
+                                "asked for all of it"
+                            )
+                        whole_size = _resumed_size(
+                            response, source, existing=existing, expected_size=expected_size
+                        )
+                        if whole_size is None:
+                            source = None
+                            continue
+                        expected_size = whole_size
+                    else:
+                        # The whole file: a first attempt, a changed file, or a
+                        # server without ranges.
+                        source = None
+                        _start_scratch(scratch, uri, response.headers)
+                    with scratch.open("ab" if source else "wb") as out:
+                        async for chunk in response.aiter_bytes(chunk_size):
+                            out.write(chunk)
+                break
         except httpx.HTTPError as e:
             raise RetrievalError(f"Source download failed: {e}") from e
 
@@ -237,7 +387,7 @@ async def _download_resumable(
         raise RetrievalError(
             f"Download incomplete: received {total} bytes, expected {expected_size}"
         )
-    return total, resumed
+    return total, source is not None
 
 
 def _upload_scratch(
@@ -328,6 +478,33 @@ async def run_retrieval_for_version(
     )
     await db.flush()
 
+    with _exclusive_scratch(scratch):
+        return await _retrieve_into_custody(
+            db,
+            version,
+            uri=uri,
+            scratch=scratch,
+            object_key=object_key,
+            chunk_size=chunk_size,
+            expected_sha=expected_sha,
+            expected_size=expected_size,
+            kms_key_reference=kms_key_reference,
+        )
+
+
+async def _retrieve_into_custody(
+    db: AsyncSession,
+    version: Any,
+    *,
+    uri: str,
+    scratch: Path,
+    object_key: str,
+    chunk_size: int,
+    expected_sha: str | None,
+    expected_size: int | None,
+    kms_key_reference: str | None,
+) -> RetrievalResult:
+    """Download, verify, store and sign, while holding the scratch lock."""
     resumed = False
     try:
         total, resumed = await _download_resumable(
@@ -387,7 +564,7 @@ async def run_retrieval_for_version(
             error=None,
             expected_sha256=digest,
         )
-        scratch.unlink(missing_ok=True)
+        _discard_scratch(scratch)
         await db.flush()
         return RetrievalResult(
             storage_path=object_key,
@@ -399,7 +576,7 @@ async def run_retrieval_for_version(
             skipped_idempotent=False,
         )
     except RetrievalChecksumError as e:
-        scratch.unlink(missing_ok=True)
+        _discard_scratch(scratch)
         _remove_backend_object(version, object_key)
         # Confirm absence for callers/tests.
         backend = _backend_for_version(version)
@@ -491,4 +668,3 @@ async def _retrieval_rq_task_async(payload: dict) -> dict:
 
 # Silence unused import warning for BinaryIO in type checkers that flag it.
 _BinaryIO = BinaryIO
-_ = os
