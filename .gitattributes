@@ -1,0 +1,21 @@
+# Check text files out with LF on every platform.
+#
+# Git for Windows converts LF to CRLF on checkout by default. Shell scripts run
+# inside Linux containers then fail: the backend image's ENTRYPOINT,
+# backend/docker-entrypoint.sh, stops with "no such file or directory" and the
+# API never starts (issue 2). Keeping LF in the working tree avoids that.
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.pdf  binary
+*.zip  binary
+*.gz   binary
+*.tgz  binary

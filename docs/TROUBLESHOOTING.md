@@ -209,6 +209,33 @@ API and clients can reach and set `MINIO_ENDPOINT` to it. See
 
 ## Authentication
 
+### Sign-in says the API server could not be reached, or shows `Internal Server Error`
+
+**Symptom.** The sign-in page says "The Hub's API server could not be reached
+(HTTP 500)". Versions before this message existed showed a bare
+`Internal Server Error` instead.
+
+**Cause.** The browser talks to the frontend, which forwards `/api/v1` to the
+API. That message means the frontend got no answer: the API container is not
+running, it stopped during the request, or it took longer than 30 seconds. It
+is not a wrong password; that is answered with `Incorrect email or password`.
+
+On Windows, the usual reason is a clone with Windows (CRLF) line endings. The
+API's start-up script then cannot run, and `docker compose logs api` shows
+`exec /app/docker-entrypoint.sh: no such file or directory`. The repository now
+pins LF line endings and the API image strips CRs from that script, so a fresh
+clone builds correctly.
+
+**Next step.**
+
+```sh
+docker compose ps
+docker compose logs api --tail 100
+```
+
+If the API exited with the error above on a clone made before the fix, rebuild
+it with `docker compose build api` and then run `make demo`, or clone again.
+
 ### Every request with a token returns 503
 
 **Symptom.** HTTP 503 `Authentication revocation check unavailable` on any

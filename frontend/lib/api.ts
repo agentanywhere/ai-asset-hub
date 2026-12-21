@@ -523,6 +523,48 @@ async function fetchPage<T>(path: string, cookie?: string): Promise<Page<T>> {
   return { items, total: items.length, skip: 0, limit: items.length };
 }
 
+/**
+ * Message for a failed API response.
+ *
+ * The API always answers errors with JSON. A 5xx whose body is not JSON came
+ * from something in front of it: the Next.js rewrite proxy answers a plain
+ * "Internal Server Error" when the API is down, drops the connection or takes
+ * longer than 30 seconds, and reverse proxies send HTML 502/503/504 pages. Say
+ * that the API could not be reached, and where to look, instead of echoing it.
+ */
+export function apiErrorMessage(status: number, text: string): string {
+  let body: { detail?: unknown };
+  try {
+    body = JSON.parse(text) as { detail?: unknown };
+  } catch {
+    if (status >= 500) {
+      return (
+        `The Hub's API server could not be reached (HTTP ${status}). ` +
+        'If you run the Hub with Docker Compose, check `docker compose ps` and `docker compose logs api`.'
+      );
+    }
+    return text || `HTTP ${status}`;
+  }
+  const d = body?.detail;
+  if (typeof d === 'string') return d;
+  if (d && typeof d === 'object' && !Array.isArray(d)) {
+    const obj = d as { message?: unknown; detail?: unknown; code?: unknown };
+    // Problem-details: prefer human detail, then message, then code.
+    if (typeof obj.detail === 'string' && obj.detail.trim()) return obj.detail;
+    if (typeof obj.message === 'string' && obj.message.trim()) return obj.message;
+    if (typeof obj.code === 'string' && obj.code.trim()) return obj.code;
+  } else if (Array.isArray(d)) {
+    return d
+      .map((item) =>
+        typeof item === 'object' && item !== null && 'msg' in item
+          ? String((item as { msg: unknown }).msg)
+          : JSON.stringify(item),
+      )
+      .join('; ');
+  }
+  return text || `HTTP ${status}`;
+}
+
 async function fetchApi<T>(path: string, options?: RequestInit & { cookie?: string }): Promise<T> {
   const { cookie, ...rest } = options || {};
   const url = `${API_BASE}${path}`;
@@ -534,30 +576,7 @@ async function fetchApi<T>(path: string, options?: RequestInit & { cookie?: stri
     credentials: typeof window !== 'undefined' ? 'include' : undefined,
   });
   if (!res.ok) {
-    const text = await res.text();
-    let message = text || `HTTP ${res.status}`;
-    try {
-      const body = JSON.parse(text) as { detail?: unknown };
-      const d = body.detail;
-      if (typeof d === 'string') message = d;
-      else if (d && typeof d === 'object' && !Array.isArray(d)) {
-        const obj = d as { message?: unknown; detail?: unknown; code?: unknown };
-        // Problem-details: prefer human detail, then message, then code.
-        if (typeof obj.detail === 'string' && obj.detail.trim()) message = obj.detail;
-        else if (typeof obj.message === 'string' && obj.message.trim()) message = obj.message;
-        else if (typeof obj.code === 'string' && obj.code.trim()) message = obj.code;
-      } else if (Array.isArray(d))
-        message = d
-          .map((item) =>
-            typeof item === 'object' && item !== null && 'msg' in item
-              ? String((item as { msg: unknown }).msg)
-              : JSON.stringify(item),
-          )
-          .join('; ');
-    } catch {
-      // keep raw body (e.g. HTML proxy errors)
-    }
-    throw new Error(message);
+    throw new Error(apiErrorMessage(res.status, await res.text()));
   }
   if (res.status === 204) return undefined as T;
   return res.json();
