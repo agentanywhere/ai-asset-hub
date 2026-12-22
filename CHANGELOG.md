@@ -19,6 +19,17 @@ Documentation:
 - The user guide no longer says the `ahub` CLI offers the wrong lifecycle states,
   and says that approving a module also publishes it.
 
+Getting started:
+
+- The demo now starts from a Windows clone. Git for Windows checked shell
+  scripts out with CRLF line endings, so the API's start-up script could not
+  run and sign-in showed a bare "Internal Server Error" (issue 2). A new
+  `.gitattributes` keeps LF on every platform, and the API image strips CRs from
+  `backend/docker-entrypoint.sh` for clones made before the fix.
+- When the frontend cannot reach the API, sign-in and other pages now say that
+  the API server could not be reached and where to look, instead of showing the
+  proxy's bare "Internal Server Error".
+
 Custody:
 
 - Fetching an `http(s)` address into custody no longer fails with HTTP 502

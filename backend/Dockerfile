@@ -57,7 +57,11 @@ COPY . .
 # mounted at /app/.aihub inherits ownership from this image directory (uid 10001).
 # /app/data/objects is the same for the opt-in filesystem storage backend
 # (FILESYSTEM_ROOT); unused unless DEFAULT_STORAGE_BACKEND=filesystem.
-RUN chmod +x /app/docker-entrypoint.sh \
+# A checkout made with CRLF line endings (the Git for Windows default before
+# .gitattributes pinned LF) gives the entrypoint a "#!/bin/sh\r" shebang, and
+# the container then exits with "no such file or directory". Strip the CRs.
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh \
+    && chmod +x /app/docker-entrypoint.sh \
     && mkdir -p /app/.aihub /app/data/objects \
     && chown -R appuser:appuser /app \
     && chmod 0700 /app/data/objects
